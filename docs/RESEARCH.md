@@ -1,112 +1,31 @@
-# Research notes
+# 辅助瞄准与倍镜研究记录
 
-How the numbers in this tool were verified, and what remains uncertain.
-Compiled 2026-12-31 from the sources below. Nothing here is official Respawn documentation.
+截至 2026-12-31。以下是作者的观察、解释与实验局限。没有把玩家术语转化成官方系统、等级评分或距离预测。资料访问方式详见 [SOURCES.md](SOURCES.md)。
 
-## Preset parameters (VPK extraction)
+## 日文视频
 
-Standard controller presets are bundles of parameters, not a single speed.
-The table below comes from a community extraction of the game's VPK files
-(r/CompetitiveApex, "Values for standard sensitivities from vpk files", 2022).
-Hipfire 4 (240/200, Extra Yaw 220) and ADS 3 (110/75) are independently
-restated by later ALC-equivalent tables, which supports that the values have
-not changed since; no preset yaw/pitch change has been documented.
+根据[原片](https://www.youtube.com/watch?v=nANFfCC5cI0)英文字幕整理，按实际字幕时间定位。作者讨论的数字灵敏度与详细灵敏度分别接近普通档位和完整 ALC 两类用法。
 
-| State | Level | Yaw | Pitch | Extra Yaw | Extra Pitch | Delay | Ramp | Cutoff |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Hipfire | 4 | 240 | 200 | 220 | 0 | 0 | 0.3 | 55 |
-| ADS | 1 | 35 | 35 | 20 | 0 | 0.05 | 0.5 | 20 |
-| ADS | 2 | 60 | 50 | 35 | 35 | 0 | 0.5 | 20 |
-| ADS | 3 | 110 | 75 | 30 | 30 | 0.25 | 1.0 | 30 |
-| ADS | 4 | 150 | 80 | 0 | 0 | 0 | 0 | 35 |
+| 位置 | 观察或说法 | 可以检验的问题 |
+|---|---|---|
+| [00:58](https://www.youtube.com/watch?v=nANFfCC5cI0&t=58s) | 作者称横移时视角出现反向跟随为 A，右杆扫过目标附近变慢为 B，把 A 画在较外侧。两种设置都观察到跟随和减速。 | 固定目标分别只横移、只转向，分离相机补偿和手动输入减速。 |
+| [01:49](https://www.youtube.com/watch?v=nANFfCC5cI0&t=109s) | 人物向一侧移动、同时向另一侧瞄准称为 anti-mirroring。特定杆量下准星似乎停在目标中心，作者称这一现象为 C。 | 同向和反向都测，控制相对移动和右杆幅度。 |
+| [03:50](https://www.youtube.com/watch?v=nANFfCC5cI0&t=230s) | 作者推测 A 与 B 交替，认为越过中心后减速不对称。另提完整 ALC 在区域交界停留。04:54 明确拒绝把 C 定为第三种独立辅助。 | 需要高帧率轨迹和无目标基线才能检验交替解释。 |
+| [05:05](https://www.youtube.com/watch?v=nANFfCC5cI0&t=305s) | 对靶场地面标记做分组比较，低档组表现延伸更远。3、4 档关闭倍镜调整，1、2 档另调倍镜，存在混杂。 | 固定一组倍率再测，再做基础速度对齐组。 |
+| [06:59](https://www.youtube.com/watch?v=nANFfCC5cI0&t=419s) | 手动比较没有分辨出 ADS 1 与 2 的差异，3 与 4 也相似，对高档现象不确定。 | 不能由偏好推导档位优劣，未检出差异也不能证明相等。 |
+| [07:40](https://www.youtube.com/watch?v=nANFfCC5cI0&t=460s) | 单独讨论腰射。作者报告 1、2 档有差别，3、4 的可观察范围较窄，5 以上难以观察。 | 不能将腰射现象移植到开镜或断言某档彻底失效。 |
+| [08:43](https://www.youtube.com/watch?v=nANFfCC5cI0&t=523s) | 提高倍镜系数为跟上目标，且作者觉得低速时外侧的阻滞感减轻。 | 可能涉及手动速度、额外加速或过渡，缺少独立阈值标定。 |
+| [10:10](https://www.youtube.com/watch?v=nANFfCC5cI0&t=610s) | 作者总结个人组合并承认不确定性。10:37 后给出低速绕靶演示。 | 可用作复现实验提示，不能当产品默认值。 |
 
-Qualitative pattern from the same extraction: Extra turn speed and ramp
-reach zero from hipfire 5 / ADS 4 upward.
+## 中文视频与原始表
 
-Not included, deliberately:
+[中文视频](https://www.bilibili.com/video/BV1zaZFBCEcg/)开头引用日文作者。约 00:12–00:20 有分区示意与 A、B 说明，01:38 附近演示无目标转动，02:18 附近提出目标区域与外圈加速的关系，02:56 附近展示腰射表，03:22 附近讨论角速度，04:02 后将相对移动与观察范围联系起来，04:20 附近展示开镜表并补充限制。以上是抽样所见，未独立复算其画面运动。
 
-- ADS 5–8 and hipfire 1–3, 5–8: the full seven-parameter rows exist in the
-  original chart image but could not be re-verified value-by-value from text
-  sources. Rather than approximate, the tool ships ADS 1–4 only.
-- Third-party "preset → ALC" tables that model pitch as yaw × 0.75 and zero
-  out Extra (e.g. SensCalc) contradict the VPK values and were rejected.
-- Approximate ALC-equivalent tables (e.g. keymap.io) appear to fold Extra
-  into base speed for some levels; used only as corroboration where they
-  agree with the VPK rows.
+[Reddit 修订原帖](https://www.reddit.com/r/CompetitiveApex/comments/wvr1w8/values_for_standard_sensitivities_from_vpk_files/)第一次补充显示档位，第二次补充其余表，第三次换回正确开镜表。作者没有解释 Target Angle Vel Cutoff。腰射各档原值依次为 20、30、50、55、60、60、60、−1，开镜为 20、20、30、35、50、−1、−1、−1。即使某条件与视线角速度相关，它也同时受横向相对速度、视线方向和距离影响。不能把数值当米数或独立触发条件。保留 −1 原样，不能据此判断是否存在辅瞄。
 
-## Per-optic coefficients
+## 仍需拆分的变量
 
-- Eight entries: 1x/Iron Sights, 2x, 3x, 4x, 6x, 8x, 10x, Seer Passive
-  (Seer Passive added in Season 20 Breakout, Feb 2024). Config keys
-  `gamepad_ads_advanced_sensitivity_scalar_0` … `_7` plus
-  `gamepad_use_per_scope_sensitivity_scalars` match this list.
-- Default 1.0 = base speed unchanged.
-- Menu step is 0.1. Observed menu values range at least 0.4–12.0; exact
-  bounds are undocumented, so the tool warns above 12.0 instead of blocking.
-  On PC, `profile.cfg` / launch options accept finer values, which is why
-  the tool also shows the exact (unrounded) result.
-- Effective speed = preset base speed × coefficient, one coefficient for
-  both axes. This is the premise of the existing Japanese converter
-  (kaaariyaaa/Apex-Legends-Sensitivity-Converter) and matches community
-  41→42 coefficients (2.8 → ~1.7–1.9, not 1.4).
-- Unverified: whether the coefficient also scales Extra Yaw/Pitch. The
-  conversion therefore preserves base (tracking) speed and discloses that
-  peak outer-stick speed may differ.
-
-## Bleed-through
-
-Per-optic coefficients set in ALC → Custom ADS Controls keep applying after
-Custom Look Controls is turned off; ALC yaw/pitch/extra/curve/deadzone do
-not. Community testing (CoachFrosty and later 4-1/4-3 tutorials) consistently
-reports per-optic bleed-through as real. This is the mechanism behind the
-"41/42 bug" setups. Note the non-ALC menu's Per Optic Settings only selects
-preset levels; decimal coefficients exist only in Custom ADS Controls.
-
-## Aim assist context (not part of the math)
-
-- `Target Angle Vel Cutoff` has no official explanation. The theory that it
-  thresholds the relative angular velocity for the aim-assist "C" behaviour
-  (amanacchan's research, summarised in Chinese by _shiyu_ on Bilibili) is a
-  player inference. The tool displays cutoff values for reference only.
-- Season 22 (Aug 2024) reduced aim-assist strength (PC controller −25%;
-  console in PC lobbies −18%/−22%). This does not change preset turn speeds.
-
-## Conversion model
-
-```
-factor(mode) =
-  horizontal: sourceYaw / targetYaw
-  vertical:   sourcePitch / targetPitch
-  balanced:   sqrt((sourceYaw/targetYaw) × (sourcePitch/targetPitch))
-newCoefficient = oldCoefficient × factor, rounded to the 0.1 slider step
-```
-
-Because yaw/pitch ratios differ between levels, horizontal and vertical
-cannot both be preserved; balanced mode minimises the maximum proportional
-error (equal and opposite in log terms). Errors reported in the UI are
-computed from the rounded slider value — what the game will actually apply.
-
-## Preset -> ALC equivalence
-
-ALC slider ranges are not officially published. Community/observed values:
-Response Curve 0-30 (Linear = 0, multi-source; Classic = 10 mainstream,
-8 minority), Deadzone None = 0% / Small ~3% (convention), Outer Threshold
-2% by convention, Extra max ~250, ramp sliders in %. Steady / Fine Aim /
-High Velocity curves and Large deadzone have no reliable ALC equivalents
-and are not offered.
-
-Base speeds use VPK values directly (hipfire 4: 240/200, Extra Yaw 220;
-ADS per level). Community "equivalent" tables that zero ADS Extra/Ramp only
-match base speed, not peak outer-stick speed; this tool keeps VPK Extra
-values and maps ramp seconds to % (delay 0.25s -> 25%, ramp 1.0s -> 100%)
-as an explicitly experimental assumption.
-
-ADS 1 base yaw (35) is below the claimed ALC ADS Yaw minimum (60,
-unverified). The tool rescales: it searches integer ALC base speeds >= 60
-preserving the yaw:pitch ratio and minimising worst per-optic rounding
-error, dividing coefficients by the same factor. For the example 4-1
-setup this yields base 67/67 with max error ~1.3%.
-
-Target Compensation and Melee Target Compensation are independent toggles
-in Settings -> Controller -> Advanced Look Controls (EA documentation);
-enabling ALC does not disable aim assist.
+- **基础比例**。同镜、稳定开镜、未触发额外加速时的同轴比值有社区例子。缺少跨档、跨平台、逐杆量的实测误差分布。相同基础值不保证跟随或减速相同。
+- **残留与叠加**。近期有 PC 玩家报告两套倍镜设置叠加，主机玩家对外部阈值、曲线等是否同时保留意见不一。没有可审计的全平台矩阵。工具只拟合一组系数，不把其他 ALC 参数自动带入普通档。
+- **峰值及过渡**。额外加速的作用区、倍率是否改变 Extra、延迟和加速曲线、是否从一倍数值过渡，都需分开验证。不用基础速度乘法外推满杆表现。
+- **无辅瞄训练**。依据 [EA 帮助](https://help.ea.com/en/articles/apex-legends/aim-assist/)单独控制目标补偿。先在无目标视野比对速度，再用目标做独立对照。详见[实机方案](RANGE-TEST.md)。

@@ -1,71 +1,116 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { convertPresetToALC, chooseAdsBase } from '../src/alc.js';
-import { ADS_PRESETS } from '../src/engine.js';
+import { ADS } from '../src/data.js';
 
-const EXAMPLE = { '1x': 2.9, '2x': 3.4, '3x': 3.2, '4x': 3.3, '6x': 4.0, '8x': 4.0, '10x': 4.0, seer: 7.8 };
-const param = (r, key) => r.params.find((p) => p.key === key).value;
+const sample = { '1x': 2.9, '2x': 3.4, '3x': 3.2, '4x': 3.3, '6x': 4, '8x': 4, '10x': 4, seer: 7.8 };
+const grid = { min: 60, max: 500, step: 1 };
+const forced = { yaw: grid, pitch: grid };
+const defaults = { lookLevel: 4, adsLevel: 1, coefficients: sample };
 
-test('4-3 linear maps to known VPK-based ALC values', () => {
-  const r = convertPresetToALC({ adsLevel: 3, curve: 'linear', deadzone: 'small', coefficients: EXAMPLE });
-  assert.equal(param(r, 'yawSpeed'), 240);
-  assert.equal(param(r, 'pitchSpeed'), 200);
-  assert.equal(param(r, 'turningExtraYaw'), 220);
-  assert.equal(param(r, 'adsYawSpeed'), 110);
-  assert.equal(param(r, 'adsPitchSpeed'), 75);
-  assert.equal(param(r, 'responseCurve'), 0);
-  assert.equal(r.base.rescaled, false);
-  assert.equal(r.maxAbsError, 0); // coefficients unchanged
+test('all 64 pairs map independently to bounded menu candidates in menu order', () => {
+  const look = [
+    [50,50,60,0,50,5],[80,50,150,120,30,0],[160,120,220,0,33,0],[240,200,220,0,30,0],
+    [380,240,0,0,0,0],[450,300,0,0,0,0],[500,500,0,0,0,0],[500,500,0,0,0,0],
+  ];
+  const zoom = [
+    [35,35,20,0,50,5],[60,50,35,35,50,0],[110,75,30,30,100,25],[150,80,0,0,0,0],
+    [200,90,0,0,0,0],[450,300,0,0,0,0],[500,500,0,0,0,0],[500,500,0,0,0,0],
+  ];
+  for (let lookLevel=1; lookLevel<=8; lookLevel++) for (let adsLevel=1; adsLevel<=8; adsLevel++) {
+    const r = convertPresetToALC({lookLevel, adsLevel, coefficients: sample});
+    assert.deepEqual(Object.values(r.hipfire), look[lookLevel-1]);
+    assert.deepEqual(Object.values(r.ads), zoom[adsLevel-1]);
+    assert.deepEqual(r.basic, {deadzone:0, outerThreshold:2, responseCurve:0});
+    assert.equal(r.base.rescaled, false);
+    assert.equal(r.maxAbsError,0);
+    assert.deepEqual(r.optics.map(o=>o.slider), [2.9,3.4,3.2,3.3,4,4,4,7.8]);
+    for (const set of [r.hipfire,r.ads]) Object.values(set).forEach((v,i) => {
+      assert.ok(Number.isInteger(v) && v >= 0 && v <= [500,500,250,250,100,100][i]);
+    });
+  }
 });
 
-test('4-2 base fits claimed slider range, coefficients unchanged', () => {
-  const r = convertPresetToALC({ adsLevel: 2, coefficients: EXAMPLE });
-  assert.equal(param(r, 'adsYawSpeed'), 60);
-  assert.equal(param(r, 'adsPitchSpeed'), 50);
-  assert.deepEqual(r.optics.map((o) => o.slider), [2.9, 3.4, 3.2, 3.3, 4.0, 4.0, 4.0, 7.8]);
+test('a hypothetical 60 floor reproduces 67/67 only with these inputs, with the actual worst error', () => {
+  const r = convertPresetToALC(defaults,forced);
+  assert.deepEqual([r.ads.yaw,r.ads.pitch],[67,67]);
+  assert.equal(r.ads.extraYaw,20);
+  assert.deepEqual(r.optics.map(o=>o.slider),[1.5,1.8,1.7,1.7,2.1,2.1,2.1,4.1]);
+  assert.ok(Math.abs(r.maxAbsError-(113.9/112-1)*100)<1e-10);
+  assert.ok(Math.abs(r.optics[0].after.yaw-101.5)/101.5<.02);
 });
 
-test('4-1 rescales base above claimed minimum with small error', () => {
-  const r = convertPresetToALC({ adsLevel: 1, coefficients: EXAMPLE });
-  assert.equal(r.base.rescaled, true);
-  assert.ok(r.base.baseYaw >= 60);
-  assert.ok(r.maxAbsError < 2, `max error ${r.maxAbsError}%`);
-  // Effective 1x yaw stays near 35 * 2.9 = 101.5
-  assert.ok(Math.abs(r.optics[0].after.yaw - 101.5) / 101.5 < 0.02);
+test('pitch bound alone triggers a search on ADS 2', () => {
+  const r = convertPresetToALC({...defaults,adsLevel:2}, {pitch:grid});
+  assert.ok(r.base.rescaled);
+  assert.deepEqual([r.ads.yaw,r.ads.pitch],[73,61]);
+  assert.ok(Math.abs(r.maxAbsError-1.14583333333333)<1e-9);
 });
 
-test('chooseAdsBase preserves yaw:pitch ratio', () => {
-  const b = chooseAdsBase(ADS_PRESETS[1], [2.9]);
-  assert.equal(b.baseYaw, b.basePitch); // 35/35 preset
+test('constrained minimax matches an independent exhaustive three-slider search', () => {
+  const yaw = {min:60,max:90,step:3};
+  const pitch = {min:62,max:84,step:2};
+  const inputs = [1.45, 2.6, 3.1, 4.05];
+  let best = Infinity;
+  for (let y=60;y<=90;y+=3) for (let p=62;p<=84;p+=2) {
+    let worst = 0;
+    for (const v of inputs) {
+      let cost = Infinity;
+      for (let k=1;k<=120;k++) {
+        const a = Math.abs(y*k/10-60*v)/(60*v);
+        const b = Math.abs(p*k/10-50*v)/(50*v);
+        cost = Math.min(cost,Math.max(a,b));
+      }
+      worst = Math.max(worst,cost);
+    }
+    best = Math.min(best,worst);
+  }
+  const found = chooseAdsBase(ADS[2],inputs,yaw,pitch);
+  assert.ok(Math.abs(found.worst-best)<1e-10);
+  assert.equal((found.yaw-60)%3,0);
+  assert.equal((found.pitch-62)%2,0);
 });
 
-test('classic curve and deadzone options', () => {
-  const r = convertPresetToALC({ adsLevel: 3, curve: 'classic', deadzone: 'none', coefficients: EXAMPLE });
-  assert.equal(param(r, 'responseCurve'), 10);
-  assert.equal(param(r, 'deadzone'), 0);
-  assert.equal(r.params.find((p) => p.key === 'responseCurve').confidence, 'approx');
+test('partial and absent entries contribute no phantom coefficients', () => {
+  const single = convertPresetToALC({...defaults,coefficients:{'1x':2.9,'2x':null,'3x':''}},forced);
+  assert.equal(single.base.yaw,single.base.pitch);
+  assert.equal(single.base.yaw,145);
+  assert.equal(single.optics[0].slider,.7);
+  assert.ok(single.optics.slice(1).every(x=>x.slider===null));
+  const blank = convertPresetToALC({lookLevel:2,adsLevel:2});
+  assert.equal(blank.ads.yaw,60);
+  assert.ok(blank.optics.every(o=>o.slider===null));
+  assert.equal(blank.maxAbsError,null);
+  const blocked = convertPresetToALC({...defaults,coefficients:{}},forced);
+  assert.equal(blocked.base,null);
+  assert.equal(blocked.ads.yaw,null);
+  assert.equal(blocked.ads.pitch,null);
 });
 
-test('ramp/delay are flagged experimental, base speeds verified', () => {
-  const r = convertPresetToALC({ adsLevel: 3, coefficients: EXAMPLE });
-  assert.equal(r.params.find((p) => p.key === 'adsRampUpTime').confidence, 'experimental');
-  assert.equal(param(r, 'adsRampUpTime'), 100);
-  assert.equal(param(r, 'adsRampUpDelay'), 25);
-  assert.equal(r.params.find((p) => p.key === 'yawSpeed').confidence, 'verified');
+test('an unreachable multiplier is not shown as a valid match', () => {
+  const r = convertPresetToALC({...defaults,coefficients:{'1x':.1}},forced);
+  assert.equal(r.optics[0].error,'outside');
+  assert.equal(r.optics[0].slider,null);
+  assert.equal(r.maxAbsError,null);
 });
 
-test('invalid inputs rejected', () => {
-  assert.throws(() => convertPresetToALC({ adsLevel: 9, coefficients: EXAMPLE }), RangeError);
-  assert.throws(() => convertPresetToALC({ adsLevel: 1, curve: 'steady', coefficients: EXAMPLE }), RangeError);
-  assert.throws(() => convertPresetToALC({ adsLevel: 1, coefficients: { ...EXAMPLE, '1x': 0 } }), TypeError);
+test('classic starting point, unresolved small and large deadzones', () => {
+  for (const deadzone of ['small','large']) {
+    const r = convertPresetToALC({...defaults,curve:'classic',deadzone});
+    assert.equal(r.basic.deadzone,null);
+    assert.equal(r.basic.responseCurve,10);
+  }
 });
 
-test('partial coefficients: blanks stay blank, no fake results', () => {
-  const r = convertPresetToALC({ adsLevel: 1, coefficients: { '1x': 2.9 } });
-  assert.equal(typeof r.optics[0].slider, 'number');
-  assert.equal(r.optics[1].slider, null);
-  const empty = convertPresetToALC({ adsLevel: 2, coefficients: {} });
-  assert.ok(empty.optics.every((o) => o.slider === null));
-  assert.equal(empty.maxAbsError, null);
-  assert.equal(param(empty, 'adsYawSpeed'), 60); // base params still generated
+test('unknown curves, levels, deadzones, invalid grids and coefficients rejected', () => {
+  for (const curve of ['fineAim','steady','highVelocity','toString','']) {
+    assert.throws(()=>convertPresetToALC({...defaults,curve}),RangeError);
+  }
+  for (const arg of [{adsLevel:9},{lookLevel:0},{lookLevel:undefined},{deadzone:'other'}]) {
+    assert.throws(()=>convertPresetToALC({...defaults,...arg}),RangeError);
+  }
+  for (const arg of [0,NaN,12.01,'1x']) {
+    assert.throws(()=>convertPresetToALC({...defaults,coefficients:{'1x':arg}}),TypeError);
+  }
+  assert.throws(()=>chooseAdsBase(ADS[1],[],{...grid,step:0}),RangeError);
 });

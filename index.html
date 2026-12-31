@@ -1,115 +1,93 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Apex Sensitivity Converter</title>
-<meta name="description" content="Convert Apex Legends controller sensitivity between preset levels and into ALC settings.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23131416'/%3E%3Cpath d='M9 23 16 8l7 15h-4.4L16 16.6 13.4 23z' fill='%23e5483c'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="src/styles.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Apex Sensitivity Converter</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23ff674f' d='M1 27 13 4h6L7 27zm11 0 8-15 11 15h-7l-3.6-5.3L18 27Z'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./src/styles.css">
 </head>
 <body>
-<header class="site-header">
-  <div class="wrap header-inner">
-    <span class="brand">
-      <svg width="20" height="20" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#1b1d20"/><path d="M9 23 16 8l7 15h-4.4L16 16.6 13.4 23z" fill="#e5483c"/></svg>
-      <span>Apex Sensitivity Converter</span>
-    </span>
-    <nav class="header-nav">
-      <a href="#methodology" data-i18n="navMethodology">Methodology</a>
-      <button id="langToggle" class="ghost-btn" type="button">中文</button>
-    </nav>
-  </div>
-</header>
-
-<main class="wrap">
-  <div class="tabs" id="toolTabs" role="tablist"></div>
-
-  <section id="presetPanel" class="panel">
-    <div class="controls">
-      <div class="field">
-        <label data-i18n="current">Current</label>
-        <div class="segmented" id="sourceSeg"></div>
-      </div>
-      <button id="swapBtn" class="swap-btn" type="button" aria-label="Swap">
-        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M5 2v9M2.5 8.5 5 11l2.5-2.5M11 14V5M8.5 7.5 11 5l2.5 2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      </button>
-      <div class="field">
-        <label data-i18n="target">Target</label>
-        <div class="segmented" id="targetSeg"></div>
-      </div>
-      <div class="field">
-        <label data-i18n="mode">Mode</label>
-        <div class="segmented" id="modeSeg"></div>
+  <header>
+    <div class="shell">
+      <h1><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M1 27 13 4h6L7 27zm11 0 8-15 11 15h-7l-3.6-5.3L18 27Z"/></svg>
+        <span>Apex Sensitivity Converter</span>
+      </h1>
+      <div class="tools">
+        <button id="info" data-text="info"></button>
+        <button id="lang">
+          <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8"/><ellipse cx="10" cy="10" rx="3.6" ry="8"/><path d="M2 10h16"/></svg>
+          <span></span>
+        </button>
       </div>
     </div>
-
-    <table class="optic-table">
-      <thead><tr>
-        <th data-i18n="colOptic">Optic</th>
-        <th data-i18n="colCurrent">Current</th>
-        <th class="col-result" data-i18n="colResult">Converted</th>
-      </tr></thead>
-      <tbody id="presetBody"></tbody>
-    </table>
-
-    <div class="actions">
-      <button id="copyBtn" class="primary-btn" type="button" data-i18n="copy">Copy results</button>
-      <button id="clearBtn" class="ghost-btn" type="button" data-i18n="clear">Clear all</button>
-      <span id="copyFeedback" class="copy-feedback" role="status"></span>
+  </header>
+  <main class="shell">
+    <div class="toolbar">
+      <div id="tabs" role="tablist">
+        <button role="tab" id="levelsTab" data-tab="levels" aria-controls="levels" data-text="levels"></button>
+        <button role="tab" id="alcTab" data-tab="alc" aria-controls="alc" data-text="alc"></button>
+      </div>
+      <div class="actions">
+        <button id="generate"><svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="2" width="16" height="16" rx="3"/><circle cx="7" cy="7" r="1.4"/><path d="m3 15 4-4 3 3 4-5 4 5"/></svg><span data-text="generate"></span></button>
+        <button data-action="defaults" data-text="defaults"></button>
+        <button data-action="clear" data-text="clear"></button>
+      </div>
     </div>
-  </section>
-
-  <section id="alcPanel" class="panel" hidden>
-    <div class="alc-layout">
-      <div class="alc-inputs">
-        <div class="field">
-          <label data-i18n="current">Current</label>
-          <div class="segmented" id="alcSourceSeg"></div>
+    <section id="levels" role="tabpanel" aria-labelledby="levelsTab" class="panel">
+      <div class="settings">
+        <div class="pair">
+          <div data-control="source"></div>
+          <button data-action="swap" id="swap">
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h17l-4-4m5 12H4l4 4"/></svg>
+          </button>
+          <div data-control="target"></div>
         </div>
-        <div class="field">
-          <label data-i18n="curve">Response curve</label>
-          <div class="segmented" id="alcCurveSeg"></div>
+        <div data-control="mode"></div>
+      </div>
+      <table class="inputs">
+        <thead><tr><th data-text="optic"></th><th data-text="current"></th><th data-text="converted"></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </section>
+    <section id="alc" role="tabpanel" aria-labelledby="alcTab" class="panel" hidden>
+      <div class="left">
+        <div class="settings">
+          <div data-control="lookLevel"></div>
+          <div data-control="adsLevel"></div>
+          <div class="options">
+            <div data-control="curve"></div>
+            <div data-control="deadzone"></div>
+          </div>
         </div>
-        <div class="field">
-          <label data-i18n="deadzone">Look deadzone</label>
-          <div class="segmented" id="alcDzSeg"></div>
-        </div>
-        <table class="optic-table">
-          <thead><tr>
-            <th data-i18n="colOptic">Optic</th>
-            <th data-i18n="colCurrent">Current</th>
-          </tr></thead>
-          <tbody id="alcBody"></tbody>
+        <table class="inputs">
+          <thead><tr><th data-text="optic"></th><th data-text="current"></th><th data-text="converted"></th></tr></thead>
+          <tbody></tbody>
         </table>
-        <div class="actions">
-          <button id="alcDefaultBtn" class="ghost-btn" type="button" data-i18n="fillDefault">Use default 1.0</button>
-          <button id="alcClearBtn" class="ghost-btn" type="button" data-i18n="clear">Clear all</button>
-        </div>
       </div>
-      <div class="alc-results">
-        <h2 data-i18n="alcResultTitle">Suggested ALC settings</h2>
-        <div id="alcResultBody"></div>
-        <div class="actions">
-          <button id="copyAlcBtn" class="primary-btn" type="button" data-i18n="copy">Copy results</button>
-          <span id="copyAlcFeedback" class="copy-feedback" role="status"></span>
-        </div>
+      <div class="right">
+        <h2 data-text="suggested"></h2>
+        <h3 data-text="basic"></h3>
+        <dl id="basic"></dl>
+        <table class="turn">
+          <thead><tr><th data-text="turn"></th><th data-text="hipfire"></th><th data-text="ads"></th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <h3 data-text="perOptic"></h3>
+        <dl id="perOptic"></dl>
       </div>
-    </div>
-  </section>
-
-  <section id="methodology" class="methodology">
-    <details>
-      <summary data-i18n="navMethodology">Methodology</summary>
-      <div class="details-body" id="detailsBody"></div>
-    </details>
-  </section>
-</main>
-
-<footer class="wrap site-footer">
-  <p data-i18n="footerDisclaimer">Unofficial fan tool. Not affiliated with Respawn Entertainment or Electronic Arts.</p>
-</footer>
-
-<script type="module" src="src/app.js"></script>
+    </section>
+    <p id="message" role="status"></p>
+    <footer data-text="footer"></footer>
+  </main>
+  <dialog aria-labelledby="title">
+    <form method="dialog">
+      <h2 id="title" data-text="info"></h2>
+      <div id="notes"></div>
+      <button data-text="close" autofocus></button>
+    </form>
+  </dialog>
+  <script type="module" src="./src/app.js"></script>
 </body>
 </html>

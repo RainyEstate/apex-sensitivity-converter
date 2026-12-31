@@ -1,108 +1,99 @@
-// Preset -> ALC conversion. Pure math, no DOM.
-// Evidence levels per parameter are documented in docs/RESEARCH.md:
-//  - 'verified'     VPK preset values / multi-source agreement
-//  - 'approx'       community convention (deadzone %, outer threshold, Classic curve)
-//  - 'experimental' plausible but unconfirmed mapping (ramp % <-> seconds, extra scaling)
+import { ADS, LOOK, MENU, OPTICS, levelAt } from './data.js';
+import { matchSpeed, validateCoefficient } from './engine.js';
 
-import { ADS_PRESETS, OPTICS, roundToSlider, validateCoefficient } from './engine.js';
+function allowed(n, { min, max, step }) {
+  return Number.isInteger(n) && n >= min && n <= max && (n - min) % step === 0;
+}
 
-export const HIPFIRE_4 = { yaw: 240, pitch: 200, extraYaw: 220, extraPitch: 0, delay: 0, ramp: 0.3 };
-
-// Claimed (unverified) ALC ADS Yaw slider minimum. ADS 1 base yaw (35) is
-// below it, so coefficients are rescaled against a higher ALC base speed.
-export const CLAIMED_ADS_YAW_MIN = 60;
-
-export const CURVES = { linear: 0, classic: 10 };
-export const DEADZONES = { none: 0, small: 3 };
-export const OUTER_THRESHOLD = 2;
-
-/**
- * Choose an ALC ADS base speed + coefficient scale so effective speeds match
- * the preset. If the preset base already fits the claimed slider range,
- * coefficients carry over unchanged. Otherwise search integer base speeds
- * (preserving the preset yaw:pitch ratio) for the scale that minimises the
- * worst per-optic rounding error at the 0.1 coefficient step.
- */
-export function chooseAdsBase(preset, coefficients) {
-  if (preset.yaw >= CLAIMED_ADS_YAW_MIN) {
-    return { baseYaw: preset.yaw, basePitch: preset.pitch, scale: 1, rescaled: false };
+function checkGrid({ min, max, step }) {
+  if (![min, max, step].every(Number.isSafeInteger) || min < 1 || max < min || step < 1 || max > 500) {
+    throw new RangeError('Invalid speed grid');
   }
+}
+
+// Only change base speeds when required by a supplied menu profile.
+// When forced, consider BOTH axes, not just multiples of the yaw.
+export function chooseAdsBase(source, entries, yaw = MENU.adsYaw, pitch = MENU.adsPitch) {
+  checkGrid(yaw);
+  checkGrid(pitch);
+  if (entries.some(v => !validateCoefficient(v).ok)) throw new TypeError('Invalid coefficient');
+  if (allowed(source.yaw, yaw) && allowed(source.pitch, pitch)) {
+    return { yaw: source.yaw, pitch: source.pitch, rescaled: false };
+  }
+  if (!entries.length) return null;
+
   let best = null;
-  for (let baseYaw = CLAIMED_ADS_YAW_MIN; baseYaw <= 300; baseYaw++) {
-    const scale = baseYaw / preset.yaw;
-    const basePitch = Math.round(preset.pitch * scale);
-    let worst = 0;
-    for (const c of coefficients) {
-      const exact = c / scale;
-      const rounded = Math.max(0.1, roundToSlider(exact));
-      worst = Math.max(worst, Math.abs(rounded / exact - 1));
-    }
-    // Pitch base rounding also shifts vertical speed; count it too.
-    worst = Math.max(worst, Math.abs(basePitch / (preset.pitch * scale) - 1));
-    if (!best || worst < best.worst - 1e-12) {
-      best = { baseYaw, basePitch, scale, worst, rescaled: true };
+  const eps = 1e-12;
+  for (let y = yaw.min; y <= yaw.max; y += yaw.step) {
+    for (let p = pitch.min; p <= pitch.max; p += pitch.step) {
+      const a = y / source.yaw;
+      const b = p / source.pitch;
+      // Even a continuous coefficient cannot beat this relative error.
+      if (best && Math.abs(a - b) / (a + b) > best.worst + eps) continue;
+      const candidate = { yaw: y, pitch: p };
+      let worst = 0;
+      for (const v of entries) {
+        const { errorPct } = matchSpeed(v, source, candidate);
+        worst = Math.max(worst, Math.abs(errorPct.yaw) / 100, Math.abs(errorPct.pitch) / 100);
+        if (best && worst > best.worst + eps) break;
+      }
+      const change = (a - 1) ** 2 + (b - 1) ** 2;
+      if (!best || worst < best.worst - eps ||
+          (Math.abs(worst - best.worst) <= eps && change < best.change)) {
+        best = { ...candidate, worst, change, rescaled: true };
+      }
     }
   }
   return best;
 }
 
-const pct = (seconds) => Math.min(100, Math.round(seconds * 100));
+function setting(map, key) {
+  if (!Object.hasOwn(map, key) || map[key] === null) throw new RangeError('Unsupported setting');
+  return map[key];
+}
 
-/**
- * Convert a 4-x preset (hipfire 4 + ADS level) with per-optic coefficients
- * into a full ALC parameter set.
- */
-export function convertPresetToALC({ adsLevel, curve = 'linear', deadzone = 'small', coefficients }) {
-  const preset = ADS_PRESETS[adsLevel];
-  if (!preset) throw new RangeError(`Unsupported ADS preset level: ${adsLevel}`);
-  if (!(curve in CURVES)) throw new RangeError(`Unsupported response curve: ${curve}`);
-  if (!(deadzone in DEADZONES)) throw new RangeError(`Unsupported deadzone: ${deadzone}`);
+// Keep the raw fields intact. Menu candidates are community mappings, not a claim
+// about the physical duration or peak speed of a retail game build.
+function turnSettings(raw, base, yaw, pitch) {
+  const candidate = (v, grid) => allowed(v, grid) ? v : null;
+  const percent = sec => candidate(Math.round(sec * 100), MENU.percent);
+  return {
+    yaw: candidate(base?.yaw, yaw),
+    pitch: candidate(base?.pitch, pitch),
+    extraYaw: candidate(raw.accelMaxYaw, MENU.extra),
+    extraPitch: candidate(raw.accelMaxPitch, MENU.extra),
+    ramp: percent(raw.ramp),
+    delay: percent(raw.delay),
+  };
+}
 
-  // Partial input is allowed: null/undefined means "not filled in".
-  const values = OPTICS.map((o) => coefficients[o.id] ?? null);
-  for (const v of values) {
-    if (v === null) continue;
-    const check = validateCoefficient(v);
-    if (!check.ok) throw new TypeError(`Invalid coefficient ${v}: ${check.error}`);
-  }
+export function convertPresetToALC({
+  lookLevel, adsLevel, curve = 'linear', deadzone = 'none', coefficients = {},
+}, { yaw = MENU.adsYaw, pitch = MENU.adsPitch } = {}) {
+  const look = levelAt(LOOK, lookLevel);
+  const source = levelAt(ADS, adsLevel);
+  const basic = {
+    deadzone: MENU.deadzones[deadzone],
+    outerThreshold: MENU.outerThreshold,
+    responseCurve: setting(MENU.curves, curve),
+  };
+  if (!Object.hasOwn(MENU.deadzones, deadzone)) throw new RangeError('Unknown deadzone');
 
-  const base = chooseAdsBase(preset, values.filter((v) => v !== null));
-  const optics = OPTICS.map((optic, i) => {
-    const original = values[i];
-    if (original === null) return { id: optic.id, label: optic.label, original: null, slider: null };
-    const exact = original / base.scale;
-    const slider = Math.max(0.1, roundToSlider(exact));
-    const before = { yaw: preset.yaw * original, pitch: preset.pitch * original };
-    const after = { yaw: base.baseYaw * slider, pitch: base.basePitch * slider };
-    return {
-      id: optic.id, label: optic.label, original, exact, slider, before, after,
-      errorPct: {
-        yaw: ((after.yaw - before.yaw) / before.yaw) * 100,
-        pitch: ((after.pitch - before.pitch) / before.pitch) * 100,
-      },
-    };
+  const values = OPTICS.map(id => coefficients[id]).filter(v => v != null && v !== '');
+  const base = chooseAdsBase(source, values, yaw, pitch);
+  const optics = OPTICS.map(id => {
+    const original = coefficients[id];
+    if (!base || original == null || original === '') return { id, slider: null };
+    const result = matchSpeed(original, source, base);
+    return result.clamped
+      ? { id, slider: null, error: 'outside', analysis: result }
+      : { id, ...result };
   });
-
-  const param = (key, value, unit, confidence) => ({ key, value, unit, confidence });
-  const params = [
-    param('deadzone', DEADZONES[deadzone], '%', deadzone === 'none' ? 'verified' : 'approx'),
-    param('outerThreshold', OUTER_THRESHOLD, '%', 'approx'),
-    param('responseCurve', CURVES[curve], '', curve === 'linear' ? 'verified' : 'approx'),
-    param('yawSpeed', HIPFIRE_4.yaw, '', 'verified'),
-    param('pitchSpeed', HIPFIRE_4.pitch, '', 'verified'),
-    param('turningExtraYaw', HIPFIRE_4.extraYaw, '', 'verified'),
-    param('turningExtraPitch', HIPFIRE_4.extraPitch, '', 'verified'),
-    param('turningRampUpTime', pct(HIPFIRE_4.ramp), '%', 'experimental'),
-    param('turningRampUpDelay', pct(HIPFIRE_4.delay), '%', 'experimental'),
-    param('adsYawSpeed', base.baseYaw, '', base.rescaled ? 'approx' : 'verified'),
-    param('adsPitchSpeed', base.basePitch, '', base.rescaled ? 'approx' : 'verified'),
-    param('adsTurningExtraYaw', Math.round(preset.extraYaw * base.scale), '', 'experimental'),
-    param('adsTurningExtraPitch', Math.round(preset.extraPitch * base.scale), '', 'experimental'),
-    param('adsRampUpTime', pct(preset.ramp), '%', 'experimental'),
-    param('adsRampUpDelay', pct(preset.delay), '%', 'experimental'),
-  ];
-
-  const filled = optics.filter((o) => o.slider !== null);
-  const maxAbsError = filled.length ? Math.max(...filled.flatMap((o) => [Math.abs(o.errorPct.yaw), Math.abs(o.errorPct.pitch)])) : null;
-  return { adsLevel, curve, deadzone, base, params, optics, maxAbsError };
+  const errors = optics.flatMap(o => o.errorPct ? [Math.abs(o.errorPct.yaw), Math.abs(o.errorPct.pitch)] : []);
+  return {
+    base, basic, optics,
+    hipfire: turnSettings(look, look, MENU.lookYaw, MENU.lookPitch),
+    ads: turnSettings(source, base, yaw, pitch),
+    maxAbsError: errors.length ? Math.max(...errors) : null,
+  };
 }

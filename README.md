@@ -1,82 +1,90 @@
 # Apex Sensitivity Converter
 
-Convert Apex Legends controller sensitivity between preset levels (4-1 …
-4-4) and into ALC settings — batch per-optic coefficients, based on the
-actual preset parameters from game-file (VPK) data, not the level numbers.
-English / 中文. Unofficial fan tool, not affiliated with Respawn or EA.
+**[Use it online →](https://rainyestate.github.io/apex-sensitivity-converter/)**
 
-> Status: private development build, pending owner acceptance. Not yet
-> publicly released.
+A lightweight, open-source Apex Legends controller sensitivity converter
+with per-optic conversion, ALC settings and shareable sensitivity cards.
+Free, no install, no sign-up, no backend — everything runs in your browser.
+English / [简体中文](README.zh-CN.md).
+
+![Sensitivity converter](docs/screenshots/levels-en-1280.png)
 
 ## Features
 
-- **Sensitivity Converter （档位转换）** — current/target preset, Horizontal /
-  Vertical / Balanced modes, 8 per-optic inputs (1x–10x, Seer Passive),
-  instant results at the in-game 0.1 step, swap, copy, clear all.
-- **ALC Converter (ALC 转换）** — independent page: preset, response curve,
-  deadzone and per-optic inputs → grouped suggested ALC settings in
-  in-game menu order, copy-ready.
-- Blank defaults, partial input supported, no account, no tracking,
-  fully offline-capable.
-- Web version (GitHub Pages, manual deploy) and Windows EXE (Tauri,
-  installer + portable) share one codebase and one calculation engine.
+- **Level conversion** — convert per-optic ADS coefficients between all
+  in-game sensitivity levels (1–8), with hipfire and ADS selected
+  independently.
+- **ALC conversion** — generate a full Advanced Look Controls parameter set
+  from your current preset, in in-game menu order.
+- **Three modes** — preserve horizontal speed, preserve vertical speed, or
+  a balanced compromise (both axes cannot always be preserved at once).
+- **All optics** — 1x/Iron, 2x, 3x, 4x, 6x, 8x, 10x and Seer Passive,
+  converted in one batch; fill in only the optics you use.
+- **Shareable sensitivity cards** — export your current setup, the
+  converted setup, a before/after comparison, or full ALC parameters as a
+  PNG image, generated locally in the browser.
+- **English / 简体中文**, desktop and mobile layouts, works offline after
+  load. No tracking, no data collection.
 
-## Tech stack
+![ALC converter](docs/screenshots/alc-en-1280.png)
 
-Vanilla HTML/CSS/JS (ES modules), zero runtime dependencies. Pure-math
-engines in `src/engine.js` and `src/alc.js`, UI in `src/app.js`.
-Tauri 2 shell in `src-tauri/` for the Windows EXE. Tests use Node's
-built-in test runner.
+## How to use
 
-## Project structure
+1. Open the [online tool](https://rainyestate.github.io/apex-sensitivity-converter/).
+2. Pick your current and target sensitivity levels.
+3. Type your per-optic coefficients (from Advanced Look Controls →
+   Custom ADS Controls). Results update instantly at the in-game 0.1 step.
+4. Copy the results or generate a sensitivity card, then enter the values
+   in game.
 
-```
-index.html            entry page
-src/engine.js         preset→preset engine + parameter table
-src/alc.js            preset→ALC engine
-src/app.js            UI + i18n
-src/styles.css        styles
-tests/                automated tests
-scripts/build-dist.mjs  frontend build to dist/
-src-tauri/            Tauri Windows app
-standalone/           single-file HTML build
-docs/                 RESEARCH / METHODOLOGY / SOURCES
-HANDOVER.md           developer handover notes
-AGENTS.md             contributor/agent guide
-```
+For ALC, switch to the ALC tab, choose hipfire/ADS levels, response curve
+and deadzone, and fill in the suggested parameters top to bottom.
+
+An offline single-file version is attached to each
+[release](https://github.com/RainyEstate/apex-sensitivity-converter/releases)
+and also lives in `standalone/` — download the HTML file and open it in any
+modern browser.
 
 ## Run locally
 
-```bash
-npm run dev        # http://localhost:8123
-```
-
-Or open `standalone/Apex-Sensitivity-Converter.html` directly in a browser.
-
-## Test
+Requires Node.js 24 and npm. The web app itself has no runtime
+dependencies.
 
 ```bash
-npm test           # node --test, 18 tests
+npm ci
+npm run dev     # http://localhost:8123
+npm test
+npm run build   # dist/index.html + standalone preview
 ```
 
-## Build
+## How it works
 
-```bash
-npm run build      # dist/ for GitHub Pages / Tauri frontend
-npm install
-npm run tauri build   # Windows EXE (requires Rust toolchain)
-```
+Preset levels are parameter bundles (base yaw/pitch speed, extra speed,
+ramp-up), not simple multipliers — level 1→2 scales yaw by 60/35, not by 2.
+The converter preserves effective turn speed
+(`base speed × per-optic coefficient`) using community VPK-extracted
+preset parameters. Full math, evidence levels and known limitations:
+[docs/METHODOLOGY.md](docs/METHODOLOGY.md) ·
+[docs/SOURCES.md](docs/SOURCES.md) ·
+[docs/RESEARCH.md](docs/RESEARCH.md).
 
-GitHub Actions: `pages.yml` is manual-dispatch only; `release.yml` builds
-the Windows installer + portable EXE on manual dispatch or `v*` tags.
+## References and thanks
 
-## Documentation
+This project builds on community research, in particular:
 
-- [HANDOVER.md](HANDOVER.md) — project state, decisions, open items
-- [docs/METHODOLOGY.md](docs/METHODOLOGY.md) — conversion math, evidence levels
-- [docs/SOURCES.md](docs/SOURCES.md) — sources graded fact / theory / model
-- [docs/RESEARCH.md](docs/RESEARCH.md) — original research notes
+- _shiyu_ — [apex辅助瞄准的原理解析，43 41 42bug以及alc在辅瞄上有何不同](https://www.bilibili.com/video/BV1zaZFBCEcg/) (Bilibili)
+- エイムアシストCの人 (@amanacchan) — [数字感度のエイムアシストCの秘密がついに判明！！](https://www.youtube.com/watch?v=nANFfCC5cI0) (YouTube)
+- u/ChrisYooApproved — [Values for standard sensitivities from VPK files](https://www.reddit.com/r/CompetitiveApex/comments/wvr1w8/values_for_standard_sensitivities_from_vpk_files/) (Reddit)
+
+These are community findings, not data confirmed by EA or Respawn.
+Converted values match base turn speed as closely as the 0.1 slider step
+allows; extra speed, ramp-up behaviour and aim-assist feel may still
+differ in game. See the methodology doc for details.
 
 ## License
 
-MIT
+[MIT](LICENSE) © 2026 RainyEstate. The license covers this project's code
+only, not EA/Respawn trademarks or game assets.
+
+Unofficial fan tool. Not affiliated with Respawn Entertainment or
+Electronic Arts.

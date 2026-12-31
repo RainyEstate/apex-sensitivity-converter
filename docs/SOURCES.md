@@ -1,91 +1,31 @@
-# Sources and evidence grading
+# 资料与可信范围
 
-Strict separation: **fact** (game-file data / official docs), **community
-measurement**, **player theory**, **our model**. Nothing below is presented
-as official Respawn data unless marked official. No game files are
-distributed in this repository.
+核对日为 2026-12-31。日期指资料发布或本次访问，不能据此推断游戏构建号。未取得当前正式服参数快照或官方 ALC 全表。仓库仅保存必要数值、自写分析与本工具截图。
 
-## Primary data
+## 核心资料
 
-- **VPK preset values** — Reddit r/CompetitiveApex, u/ChrisYooApproved,
-  "Values for standard sensitivities from vpk files" (2022, archived):
-  https://www.reddit.com/r/CompetitiveApex/comments/wvr1w8/values_for_standard_sensitivities_from_vpk_files/
-  Source of all yaw/pitch/extra/delay/ramp/cutoff numbers in the engine.
-  The 1–8 level chart in that post is an image; only the rows transcribed
-  in docs/METHODOLOGY.md were verified. The author did not know what
-  `Target Angle Vel Cutoff` means.
-- **Target Compensation location/independence** — EA Help documentation
-  for Advanced Look Controls (official): Settings → Controller → Advanced
-  Look Controls; Target Compensation and Melee Target Compensation are
-  separate toggles; enabling ALC does not disable aim assist.
-- **Per-optic coefficient bleed-through** — player testing (CoachFrosty
-  and multiple 2026 4-1/4-3 setup guides): coefficients set in Custom ADS
-  Controls keep applying to standard presets when Custom Look Controls is
-  off; ALC speed/curve/deadzone do not. Config keys
-  `gamepad_ads_advanced_sensitivity_scalar_0..7` +
-  `gamepad_use_per_scope_sensitivity_scalars` corroborate the 8 entries.
-- **Seer Passive entry** added Season 20 "Breakout" (Feb 2024) patch
-  notes (official).
-- **Aim-assist reduction** Season 22 (Aug 2024): PC −25%, console in PC
-  lobbies −18%/−22% (official patch notes). No documented preset speed
-  change.
+1. [_shiyu_，哔哩哔哩，2026-04-26](https://www.bilibili.com/video/BV1zaZFBCEcg/)。读了简介并抽查 4 分 28 秒视频的画面和内嵌字幕。简介直接列出下两项及中文整理文章。画面中引用的表不计独立重复测量。公开元数据接口返回 412，后经普通浏览器播放核对。没有连续听完音轨或取得完整中文字幕文件。
+2. [エイムアシストCの人，YouTube，2024 年 1 月](https://www.youtube.com/watch?v=nANFfCC5cI0)。读了日文简介及浏览器导出的英文字幕 00:00–11:19，按八个指定时间段整理。没有逐帧重测画面运动或核对整段日文原声。作者在简介指向[关于距离的后续视频](https://www.youtube.com/watch?v=Te0bpjClJZ0)，初版距离不作为通用常数。见[分段记录](RESEARCH.md)。
+3. [ChrisYooApproved，Reddit 原帖，2022-08](https://www.reddit.com/r/CompetitiveApex/comments/wvr1w8/values_for_standard_sensitivities_from_vpk_files/)。依据可读文字表复核 16 行全部字段、加速文件路径、响应曲线、三次补充说明和相关评论。作者交代了文件来源，未确定 Cutoff 含义或 ALC 一一对应关系。可信度高的是表的转录，当前版本一致性未知。[后续图表帖与作者回复，2023-02](https://www.reddit.com/r/CompetitiveApex/comments/119apcc/look_sensitivity_conversion_chart/)补充了线性 0 和经典 10，评论对死区数值有明显分歧。
 
-## Player theory (not official, not used in calculations)
+[中文对照资料](https://www.bilibili.com/opus/798742898028838914)同时提及旧实测表和文件表，链接回相同的两篇 Reddit 帖子。个别对高档 Cutoff 的转述与修订表不一致，数据以修订原表为准。
 
-- Aim-assist "A/B/C" model: outer rotational compensation (A), inner
-  slowdown (B), centre oscillation equilibrium (C) triggered by
-  counter-strafing; cutoff field as the relative-angular-velocity
-  threshold; lower base ADS level ⇒ longer C range (≈1.5× for cutoff
-  20 vs 30 at equal relative speed). Sources:
-  - エイムアシストCの人 (@amanacchan), "The secret of the numerical
-    sensitivity Aim Assist is finally revealed!" (2024):
-    https://youtu.be/nANFfCC5cI0
-  - _shiyu_, 《apex辅助瞄准的原理解析，43 41 42bug以及alc在辅瞄上有何不同》
-    (Bilibili, summarises and spot-checks the above):
-    https://www.bilibili.com/video/BV1zaZFBCEcg/
-  - Distance figures from both are informal range tests under different
-    conditions; treat as directional only. "ALC has no C" is disputed
-    between the two sources; no controlled measurement exists.
+## 官方确认
 
-## Community conventions (used, labelled as such in docs)
+- [EA Help，目标补偿开关](https://help.ea.com/en/articles/apex-legends/aim-assist/)。靶场可以启用辅助瞄准，目标补偿与近战目标补偿分别设置。没有给出 A/B/C、倍率继承、滑杆端点或 Cutoff 公式。
+- [EA，Breakout 更新说明，2024-02](https://www.ea.com/pl/games/apex-legends/apex-legends/news/breakout-patch-notes)。新增希尔被动的独立灵敏度，适用空手使用心跳感应时的视角转动。未提供其与普通 ADS 的换算关系。
+- [EA 中文术语](https://help.ea.com/zh/articles/apex-legends/terms-guide/)与[控制器设置示例](https://help.ea.com/zh/articles/apex-legends/best-settings-pc/)用于核对高级视角控制、视线灵敏度和开镜概念。界面使用玩家易辨识的腰射、开镜等术语，未逐项核对当前中文客户端截图。
 
-- Linear curve = ALC Response Curve 0 (multi-source, strong).
-- Classic curve = 10 (mainstream; minority sources say ≈8).
-- Deadzone None = 0%, Small ≈ 3% (sources span 3–5%), Outer Threshold 2%
-  in equivalent-ALC tables (keymap.io and similar guides).
-- 4-3 Linear equivalent ALC base values (240/200/220, ADS 110/75) in
-  community tables agree with VPK; their zeroed ADS Extra/Ramp do not.
+## 玩家证据及冲突
 
-## Rejected sources (do not use as data)
+- [2025 年倍镜与双轴讨论](https://www.reddit.com/r/apexuniversity/comments/1igttyn)和[日文设置视频简介](https://www.youtube.com/watch?v=vr55sfwych4)举出按两轴基础值乘系数的例子。前者列有 ADS 1、3 的 Extra 与时间候选。这是采用基础比值的依据之一，缺少固定输入的逐帧数据。
+- [2026 年玩家 ALC 配置](https://www.reddit.com/r/apexuniversity/comments/1w8e5a7)列出 ADS 35/35、加速时间 50%、延迟 5% 的组合。[EA 论坛玩家设置](https://forums.ea.com/discussions/apex-legends-general-discussion-en/re-alc-settings-sharing/5506006)列有 63/36。都不支持将 60 视为普遍的双轴下限。未将调整后的其他参数当作游戏原值。
+- [PS4 设置操作记录](https://blog.livedoor.jp/remsy/archives/52354248.html)描述调整倍率到 0.1 步进的方法。交接源码允许下限 0.1、上限仅在 12 以上警告，交接文字称见过 0.4–12。这两端未获独立确认。当前保护范围不用于声明 PC、主机菜单真实范围。
+- [倍率保留讨论](https://www.reddit.com/r/apexuniversity/comments/1ssm0pa)与[主机玩家讨论](https://www.reddit.com/r/ApexConsole/comments/1vo1702)均涉及关闭完整 ALC 后的影响，对其他选项是否残留存在分歧。[EA 论坛玩家报告](https://forums.ea.com/idea/apex-legends-bug-reports-en/aim-assist-bugs-found/13958519)自述 PC v3.0.2.40 仍能叠加普通与 ALC 倍镜，Extra 不受倍镜缩放，转场可能从 1 倍系数开始。发帖者随后纠正过硬件死区说法。论坛托管方与作者身份应分开看，未见 EA 正式确认这些结论。
+- [小死区争议](https://www.reddit.com/r/apexuniversity/comments/126t82c)、[2% 外部阈值的设置示例](https://www.setup.gg/game/apex-legends/best-controller-settings/)和[Keymap](https://keymap.io/apex-alc-calculator/)仅供候选比较。3%、5%、16% 等口径没有统一对照条件。Keymap 的 ADS 4 数值与原表冲突。0%、2%、0 和 10 都按起点处理。
 
-- **SensCalc ALC Converter** (senscalc.org): self-declared model
-  (pitch = yaw×0.75, Extra all 0, 4-3 yaw 210 vs VPK 240; claimed slider
-  bounds contradict observed in-game values, e.g. ADS Yaw max 300 vs
-  observed 500). Its claimed ADS Yaw minimum 60 is the only origin of that
-  number — treated as unverified.
-- **Keymap ALC Calculator** (keymap.io): approximate table (ADS 4 given as
-  130/95 vs VPK 150/80, apparently folding Extra into base). Useful only
-  as corroboration for conventions above.
-- Generic cm/360 cross-game converters: unrelated to controller presets.
-- GiantColonelKink40/apex-legends-sensitivity-converter (GitHub):
-  cross-game/FOV offline tool with suspicious distribution; not used.
+## 未采纳为参数源
 
-## Closest prior art
+[Kariya 源码](https://raw.githubusercontent.com/kaaariyaaa/Apex-Legends-Sensitivity-Converter/main/script.js)和[作者使用说明，2024-04-11](https://note.com/kaaariyaaa/n/n0564b33c596a)可读。它用水平比值及独立垂直调整，倍率检查区间 0.2–20 面向不同输入途径，不能证明菜单范围。没有依赖其代码、启动项或外部控制器调整。网站本身未能直接打开。交接提到的 SensCalc 下限 60、上限 300 没有得到可靠交叉验证。
 
-- Kariya, Apex Legends Sensitivity Converter (2024, Japanese):
-  https://kariya.dev/Apex-Legends-Sensitivity-Converter/
-  GitHub: https://github.com/kaaariyaaa/Apex-Legends-Sensitivity-Converter
-  Converts one optic at a time between preset levels, horizontal only,
-  paired with launch-option scalars instead of the in-game 0.1 step.
-  Our differentiation: batch 8 optics, three modes, ALC conversion,
-  EN/ZH, web + EXE. Its formula was **not** adopted; the engine was
-  derived independently from the VPK model.
-
-## Our own model (not sourced — derived, tested)
-
-- Conversion factors, balanced-mode geometric mean, 0.1 rounding with
-  epsilon, error computation from rounded values.
-- ADS 1 ALC rescale search (integer base ≥ 60 minimising worst rounding
-  error) — see docs/METHODOLOGY.md.
-- Ramp seconds→percent (×100) and Extra×scale mappings: assumptions
-  awaiting in-game verification.
+检索公开资料和更新说明没有取得覆盖全部档位、带构建号的新表。不能由未搜到改动得出参数从未改变。数字比例、离散优化和误差分析是[本工具的数学推导](METHODOLOGY.md)，游戏层面的验证单独记录。
