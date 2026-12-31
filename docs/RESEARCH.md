@@ -85,3 +85,28 @@ Because yaw/pitch ratios differ between levels, horizontal and vertical
 cannot both be preserved; balanced mode minimises the maximum proportional
 error (equal and opposite in log terms). Errors reported in the UI are
 computed from the rounded slider value — what the game will actually apply.
+
+## Preset -> ALC equivalence
+
+ALC slider ranges are not officially published. Community/observed values:
+Response Curve 0-30 (Linear = 0, multi-source; Classic = 10 mainstream,
+8 minority), Deadzone None = 0% / Small ~3% (convention), Outer Threshold
+2% by convention, Extra max ~250, ramp sliders in %. Steady / Fine Aim /
+High Velocity curves and Large deadzone have no reliable ALC equivalents
+and are not offered.
+
+Base speeds use VPK values directly (hipfire 4: 240/200, Extra Yaw 220;
+ADS per level). Community "equivalent" tables that zero ADS Extra/Ramp only
+match base speed, not peak outer-stick speed; this tool keeps VPK Extra
+values and maps ramp seconds to % (delay 0.25s -> 25%, ramp 1.0s -> 100%)
+as an explicitly experimental assumption.
+
+ADS 1 base yaw (35) is below the claimed ALC ADS Yaw minimum (60,
+unverified). The tool rescales: it searches integer ALC base speeds >= 60
+preserving the yaw:pitch ratio and minimising worst per-optic rounding
+error, dividing coefficients by the same factor. For the example 4-1
+setup this yields base 67/67 with max error ~1.3%.
+
+Target Compensation and Melee Target Compensation are independent toggles
+in Settings -> Controller -> Advanced Look Controls (EA documentation);
+enabling ALC does not disable aim assist.

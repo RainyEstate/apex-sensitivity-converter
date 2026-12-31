@@ -296,3 +296,128 @@ $('#copyBtn').addEventListener('click', async () => {
 });
 
 render();
+
+// ---------- Preset -> ALC ----------
+import { convertPresetToALC } from './alc.js';
+
+const ALC_I18N = {
+  en: {
+    tabPreset: 'Preset → Preset', tabAlc: 'Preset → ALC',
+    alcSource: 'Original preset', curve: 'Response curve', deadzone: 'Look deadzone',
+    linear: 'Linear', classic: 'Classic', none: 'None', small: 'Small',
+    coeffNote: 'Your current per-optic coefficients (shared with the preset converter):',
+    params: 'ALC parameters', copyAlc: 'Copy ALC parameters',
+    training: 'Aim Assist Off Training',
+    trainingBody: 'ALC does not turn aim assist off by itself. After entering these parameters, go to Settings → Controller → Advanced Look Controls and manually set <strong>Target Compensation: Off</strong>. Melee Target Compensation is a separate toggle — turn it off too if you want no assist at all. Sensitivity conversion and aim assist are separate systems; these parameters only reproduce your turn speeds.',
+    rescaled: (b) => `ADS base speed rescaled to ${b.baseYaw}/${b.basePitch} because preset ADS 1 base (35/35) is below the claimed ALC slider minimum (60, unverified). Per-optic coefficients are divided by the same factor, so effective speeds stay matched. If your slider allows 35, you can enter 35/35 and keep your original coefficients instead.`,
+    equivalence: (max) => `Equivalence: base turn speeds match the preset (max per-optic error ${max.toFixed(1)}% after slider rounding). Response curve and deadzone use community-convention values; ramp-up % mapping and extra-speed scaling are experimental — peak outer-stick feel may differ slightly. This is a close match, not 100% identical.`,
+    conf: { verified: 'VPK / verified', approx: 'approx.', experimental: 'experimental' },
+    labels: {
+      deadzone: 'Deadzone', outerThreshold: 'Outer Threshold', responseCurve: 'Response Curve',
+      yawSpeed: 'Yaw Speed', pitchSpeed: 'Pitch Speed',
+      turningExtraYaw: 'Turning Extra Yaw', turningExtraPitch: 'Turning Extra Pitch',
+      turningRampUpTime: 'Turning Ramp-up Time', turningRampUpDelay: 'Turning Ramp-up Delay',
+      adsYawSpeed: 'ADS Yaw Speed', adsPitchSpeed: 'ADS Pitch Speed',
+      adsTurningExtraYaw: 'ADS Turning Extra Yaw', adsTurningExtraPitch: 'ADS Turning Extra Pitch',
+      adsRampUpTime: 'ADS Ramp-up Time', adsRampUpDelay: 'ADS Ramp-up Delay',
+    },
+    perOptic: 'Per Optic ADS Sensitivity',
+  },
+  zh: {
+    tabPreset: '预设 → 预设', tabAlc: '预设 → ALC',
+    alcSource: '原始预设', curve: '响应曲线', deadzone: '视角死区',
+    linear: '线性 Linear', classic: '经典 Classic', none: '无 None', small: '小 Small',
+    coeffNote: '你当前的各倍镜系数（与预设转换器共用）：',
+    params: 'ALC 参数', copyAlc: '复制 ALC 参数',
+    training: '无辅瞄训练配置（Aim Assist Off Training）',
+    trainingBody: 'ALC 本身不会关闭辅助瞄准。填入这些参数后，去 设置 → 手柄 → 高级视角控制，手动把 <strong>Target Compensation（目标补偿）设为关</strong>。Melee Target Compensation（近战目标补偿）是独立开关，想完全无辅助也要关掉。灵敏度转换与辅助瞄准是两个独立系统；这套参数只负责复现你的转速。',
+    rescaled: (b) => `开镜基础速度已缩放为 ${b.baseYaw}/${b.basePitch}，因为开镜 1 档基础值（35/35）低于 ALC 滑杆的声称下限（60，未经官方核实）。各倍镜系数已等比缩小，有效转速保持一致。如果你的滑杆能填 35，也可以直接填 35/35 并保留原系数。`,
+    equivalence: (max) => `等效程度：基础转速与原预设一致（滑杆取整后单倍镜最大误差 ${max.toFixed(1)}%）。响应曲线与死区为社区约定值；Ramp-up 百分比换算与 Extra 缩放为实验性，摇杆推满时的峰值手感可能略有差异。这是高度接近，不是 100% 等同。`,
+    conf: { verified: 'VPK/已核实', approx: '近似', experimental: '实验性' },
+    labels: {
+      deadzone: 'Deadzone（死区）', outerThreshold: 'Outer Threshold（外圈阈值）', responseCurve: 'Response Curve（响应曲线）',
+      yawSpeed: 'Yaw Speed（水平速度）', pitchSpeed: 'Pitch Speed（垂直速度）',
+      turningExtraYaw: 'Turning Extra Yaw', turningExtraPitch: 'Turning Extra Pitch',
+      turningRampUpTime: 'Turning Ramp-up Time', turningRampUpDelay: 'Turning Ramp-up Delay',
+      adsYawSpeed: 'ADS Yaw Speed（开镜水平）', adsPitchSpeed: 'ADS Pitch Speed（开镜垂直）',
+      adsTurningExtraYaw: 'ADS Turning Extra Yaw', adsTurningExtraPitch: 'ADS Turning Extra Pitch',
+      adsRampUpTime: 'ADS Ramp-up Time', adsRampUpDelay: 'ADS Ramp-up Delay',
+    },
+    perOptic: 'Per Optic ADS Sensitivity（各倍镜系数）',
+  },
+};
+
+const alcState = { tab: 'preset', adsLevel: 1, curve: 'linear', deadzone: 'small' };
+const at = () => ALC_I18N[state.lang];
+
+function renderTabs() {
+  buildSegmented($('#toolTabs'), [
+    { value: 'preset', label: at().tabPreset },
+    { value: 'alc', label: at().tabAlc },
+  ], alcState.tab, (v) => { alcState.tab = v; render(); });
+  $('#presetPanel').hidden = alcState.tab !== 'preset';
+  $('#alcPanel').hidden = alcState.tab !== 'alc';
+}
+
+function renderAlc() {
+  const panel = $('#alcPanel');
+  if (alcState.tab !== 'alc') { panel.innerHTML = ''; return; }
+  let result;
+  try {
+    result = convertPresetToALC({
+      adsLevel: alcState.adsLevel, curve: alcState.curve,
+      deadzone: alcState.deadzone, coefficients: state.values,
+    });
+  } catch {
+    panel.innerHTML = `<p class="mode-note">${t().invalid}</p>`;
+    return;
+  }
+  const seg = (id, options, current) =>
+    `<div class="segmented" id="${id}">${options.map((o) =>
+      `<button type="button" data-v="${o.value}" class="${o.value === current ? 'active' : ''}">${o.label}</button>`).join('')}</div>`;
+  panel.innerHTML = `
+    <div class="preset-row">
+      <div class="field"><label>${at().alcSource}</label>
+        ${seg('alcSourceSeg', [1,2,3,4].map((l) => ({ value: l, label: `4-${l}` })), alcState.adsLevel)}</div>
+      <div class="field"><label>${at().curve}</label>
+        ${seg('alcCurveSeg', [{value:'linear',label:at().linear},{value:'classic',label:at().classic}], alcState.curve)}</div>
+      <div class="field"><label>${at().deadzone}</label>
+        ${seg('alcDzSeg', [{value:'none',label:at().none},{value:'small',label:at().small}], alcState.deadzone)}</div>
+    </div>
+    <p class="mode-note">${at().coeffNote} ${OPTICS.map((o) => `${o.id} ${state.values[o.id]}`).join(' · ')}</p>
+    <h3 class="alc-heading">${at().params}</h3>
+    <table class="param-table alc-table"><tbody>
+      ${result.params.map((p) => `<tr><td>${at().labels[p.key]}</td><td class="alc-value">${p.value}${p.unit}</td><td><span class="conf conf-${p.confidence}">${at().conf[p.confidence]}</span></td></tr>`).join('')}
+    </tbody></table>
+    <h3 class="alc-heading">${at().perOptic}</h3>
+    <table class="param-table alc-table"><tbody>
+      ${result.optics.map((o) => `<tr><td>${o.label}</td><td class="alc-value">${o.slider.toFixed(1)}</td><td class="eff">${fmtErr(o.errorPct.yaw)} / ${fmtErr(o.errorPct.pitch)}</td></tr>`).join('')}
+    </tbody></table>
+    ${result.base.rescaled ? `<div class="notice">${at().rescaled(result.base)}</div>` : ''}
+    <div class="notice">${at().equivalence(result.maxAbsError)}</div>
+    <div class="notice training"><strong>${at().training}</strong><br>${at().trainingBody}</div>
+    <div class="actions">
+      <button id="copyAlcBtn" class="primary-btn" type="button">${at().copyAlc}</button>
+      <span id="copyAlcFeedback" class="copy-feedback" role="status"></span>
+    </div>`;
+  const bind = (id, key, numeric) => panel.querySelectorAll(`#${id} button`).forEach((b) =>
+    b.addEventListener('click', () => { alcState[key] = numeric ? Number(b.dataset.v) : b.dataset.v; render(); }));
+  bind('alcSourceSeg', 'adsLevel', true);
+  bind('alcCurveSeg', 'curve');
+  bind('alcDzSeg', 'deadzone');
+  panel.querySelector('#copyAlcBtn').addEventListener('click', async () => {
+    const lines = [`Apex ALC from 4-${alcState.adsLevel} (${alcState.curve})`];
+    for (const p of result.params) lines.push(`${at().labels[p.key]}: ${p.value}${p.unit}`);
+    lines.push(at().perOptic + ':');
+    for (const o of result.optics) lines.push(`${o.label}: ${o.slider.toFixed(1)}`);
+    lines.push('Target Compensation: Off (manual, for aim-assist-off training)');
+    try { await navigator.clipboard.writeText(lines.join('\n')); } catch { /* clipboard unavailable */ }
+    const fb = panel.querySelector('#copyAlcFeedback');
+    fb.textContent = t().copied; fb.classList.add('show');
+    setTimeout(() => fb.classList.remove('show'), 2000);
+  });
+}
+
+const _render = render;
+render = function () { _render(); renderTabs(); renderAlc(); };
+render();

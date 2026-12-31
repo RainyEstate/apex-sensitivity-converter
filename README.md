@@ -22,6 +22,13 @@ including rounding to the in-game 0.1 slider step.
 
 ## Features
 
+- **Preset → Preset**: batch-convert coefficients between 4-1 … 4-4
+- **Preset → ALC**: full ALC parameter set reproducing your preset, with
+  per-parameter evidence tags (VPK-verified / approximate / experimental)
+  and an Aim Assist Off Training profile (Target Compensation instructions)
+- **Web + Windows EXE**: same codebase; GitHub Pages for the web version,
+  Tauri-packaged installer + portable EXE in Releases, fully offline
+
 - Source/target presets 4-1 … 4-4, one-click swap (carries converted values over)
 - Three modes: **Preserve horizontal**, **Preserve vertical**, **Balanced**
   (splits the unavoidable error proportionally between axes)
@@ -54,9 +61,12 @@ preset yaw/pitch values has been documented.
 No build step, no dependencies. ES modules require HTTP, so serve the folder:
 
 ```bash
-python3 -m http.server 8000
-# open http://localhost:8000
+npm run dev   # http://localhost:8123
 ```
+
+Windows EXE is built by GitHub Actions (`.github/workflows/release.yml`)
+on version tags: NSIS installer + portable EXE attached to the Release.
+Locally, with Rust and the Tauri CLI installed: `npm install && npm run tauri build`.
 
 ## Tests
 

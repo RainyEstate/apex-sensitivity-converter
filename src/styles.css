@@ -229,3 +229,18 @@ details[open] summary::after { content: "−"; }
   .converted { font-size: 17px; }
   .actions .ghost-btn { padding: 8px 10px; }
 }
+
+/* Tabs & ALC panel */
+.tabs { margin-bottom: 24px; }
+.tabs.segmented, #toolTabs { display: flex; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 3px; gap: 2px; }
+#toolTabs button { flex: 1; padding: 9px 10px; border: 0; border-radius: 7px; background: transparent; color: var(--text-2); font: 600 14px var(--font); cursor: pointer; }
+#toolTabs button.active { background: #2a2e34; color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,0.35); }
+.alc-heading { font-size: 14px; font-weight: 650; margin: 24px 0 6px; }
+.alc-table td { text-align: left; font-family: var(--font); }
+.alc-table td.alc-value { text-align: right; font-family: var(--mono); font-weight: 650; font-size: 15px; color: var(--text); }
+.alc-table td:last-child { text-align: right; width: 130px; }
+.conf { font-size: 11px; padding: 2px 8px; border-radius: 99px; border: 1px solid var(--border); color: var(--text-3); white-space: nowrap; }
+.conf-verified { color: var(--ok); border-color: rgba(76,195,138,0.35); }
+.conf-approx { color: var(--warn); border-color: rgba(229,161,60,0.35); }
+.conf-experimental { color: var(--accent); border-color: rgba(229,72,60,0.4); }
+.notice.training { border-color: rgba(229,72,60,0.35); }
