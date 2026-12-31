@@ -1,5 +1,7 @@
 # Apex Sensitivity Converter
 
+Web-based Controller Sensitivity Utility
+
 面向 Apex Legends 手柄玩家的离线灵敏度转换器。中文 / English。当前为私有预览版。非官方项目，与 Respawn Entertainment 及 Electronic Arts 无关。
 
 **[单文件体验版](standalone/Apex-Sensitivity-Converter-Preview.html)** · [界面对照](docs/COMPARISON.md) · [计算方法](docs/METHODOLOGY.md) · [资料来源](docs/SOURCES.md)
@@ -14,11 +16,15 @@
 - 输入的是高级视角控制中的各倍镜系数。只用数字档位时可以主动填 1.0。普通独立倍镜使用不同档位时按镜分别选择实际 ADS 档。关闭完整 ALC 后是否保留倍率应先在自己的平台确认。
 - 结果只拟合同镜基础速度。预览采用 2022 年社区表，按 0.1 步进输出，计算范围 0.1–12.0。游戏真实端点、额外转速与时间映射、希尔被动和满杆表现仍需实测。不会根据辅助瞄准开关增减灵敏度。
 
-![档位转换](docs/screenshots/levels-zh-1440.png)
+## 生成图片 / Generate Image
+
+- 档位页至少填写一个系数，点「生成图片」后选择腰射、响应曲线和视角死区。默认备份当前配置，也可以切换到转换后配置或转换对比。补充字段仅在本页暂存，不参与换算。
+- ALC 页直接使用当前选项，支持原始数字档位和完整 ALC 参数。未填倍镜显示「—」，小、大死区的数值需实测。非法输入请先更正。
+- 普通及对比图为 1080 × 1350，完整 ALC 为 1080 × 1920。预览和下载共用同一份本地 PNG，单文件断网可用。手机可尝试长按保存。仅在浏览器支持文件分享时显示分享按钮，由用户选择接收方。
 
 ## 开发与验证
 
-使用 Node.js 24 与 npm。网页没有运行时依赖。构建使用 esbuild，浏览器验收使用 Playwright Core 和已安装的 Chrome 或 Edge。Tauri CLI 用于桌面脚手架。
+使用 Node.js 24 与 npm。网页没有运行时依赖。构建使用 esbuild，浏览器验收使用 Playwright Core 和已安装的 Chrome 或 Edge。
 
 ~~~sh
 npm ci
@@ -29,9 +35,9 @@ npm run test:browser
 ~~~
 
 - 开发地址为 http://localhost:8123，仅监听本机回环地址。只提供页面、样式和模块。可直接运行 node scripts/dev.mjs。
-- npm test 不依赖打包器。npm run build 从同一份源码生成字节相同的 dist/index.html 和 standalone/Apex-Sensitivity-Converter-Preview.html。仅 dist 用于未来静态托管及 Tauri。
+- npm test 不依赖打包器。npm run build 从同一份源码生成字节相同的 dist/index.html 和 standalone/Apex-Sensitivity-Converter-Preview.html。仅 dist 用于未来静态托管。
 - 浏览器验收默认使用 Chrome，在 PowerShell 中可用 `$env:BROWSER_CHANNEL='msedge'` 选择 Edge。截图写入 .work/screens。演示数据只由测试脚本输入。
-- Windows 的 Tauri 2 配置位于 src-tauri。需要 Rust、MSVC、Windows SDK、WebView2 与 npm。未实际验证安装包和独立 EXE，未开启 Pages 或创建 Release。
+- 图片测试生成的 PNG 和预览截图位于 .work/examples。仅保留 GitHub Pages 手动工作流，当前未启用部署。
 
 ## 文档
 

@@ -3,6 +3,8 @@ import { convertAll } from './engine.js';
 import { convertPresetToALC } from './alc.js';
 import { edit, fillSeries, initialState, readInputs } from './state.js';
 import { translations } from './i18n.js';
+import { openCard } from './card-dialog.js';
+import { basicKeys, turnKeys, formatSetting, formatResult } from './display.js';
 
 const $ = selector => document.querySelector(selector);
 const $$ = selector => document.querySelectorAll(selector);
@@ -21,9 +23,6 @@ const keys = {
   curve: Object.keys(MENU.curves).filter(key => MENU.curves[key] !== null),
   deadzone: Object.keys(MENU.deadzones),
 };
-const basicKeys = ['deadzone', 'outerThreshold', 'responseCurve'];
-const turnKeys = ['yaw', 'pitch', 'extraYaw', 'extraPitch', 'ramp', 'delay'];
-const percent = new Set(['deadzone', 'outerThreshold', 'ramp', 'delay']);
 
 function element(parent, tag, key) {
   const el = document.createElement(tag);
@@ -111,11 +110,11 @@ const optics = list($('#perOptic'), OPTICS);
 function displayResult(el, value) {
   const outside = value.error === 'outside';
   el.className = outside ? 'outside' : value.slider == null ? 'empty' : '';
-  el.textContent = outside ? t('outside') : value.slider?.toFixed(1) ?? '—';
+  el.textContent = formatResult(value, t);
 }
 
 function displaySetting(cell, key, value) {
-  cell.textContent = value == null ? t('manual') : value + (percent.has(key) ? '%' : '');
+  cell.textContent = formatSetting(key, value, t);
   cell.classList.toggle('manual', value == null);
 }
 
@@ -205,6 +204,7 @@ $('#lang').addEventListener('click', () => {
   try { localStorage.setItem('asc-lang', lang); } catch { /* In-memory preference only. */ }
   localize();
 });
+$('#generate').addEventListener('click', () => openCard(state, t));
 $('#info').addEventListener('click', () => $('dialog').showModal());
 $('dialog').addEventListener('click', e => { if (e.target === $('dialog')) e.target.close(); });
 localize();

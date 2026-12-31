@@ -280,6 +280,51 @@ form button { margin-top: 20px; border-color: #505158; min-width: 88px }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important }
 }
+
+#generate { color: var(--accent) }
+#card { width: min(556px, 96%); max-height: 96vh; max-height: 96dvh; background: var(--panel); padding: 16px 20px 20px }
+.card-head, .save { display: flex; align-items: center; gap: 8px }
+.card-head { justify-content: space-between; margin-bottom: 12px }
+.dismiss { font-size: 24px; width: 34px; padding: 0 }
+.kinds { display: flex; background: var(--bg); border-radius: 9px; padding: 4px }
+.kinds button { padding: 4px; flex: 1; line-height: 1.2 }
+.kinds [aria-pressed=true] { background: #35363b; color: white }
+.fields:not(:empty) { display: grid; grid-template-columns: 1fr 1.2fr 1fr; gap: 10px; margin-top: 14px }
+.fields label { display: grid; gap: 5px; font-size: 13px; color: var(--soft); min-width: 0 }
+.fields select { width: 100%; min-width: 0; background: var(--inset); color: var(--ink); border: 1px solid #414248; border-radius: 7px; padding: 7px; font: inherit; font-size: 16px }
+.paper { display: grid; place-items: center; margin-block: 16px; border-radius: 9px; background: #0c0d0f; min-height: 170px; padding: 12px }
+.paper img { display: block; max-width: 100%; max-height: max(260px, 100vh - 340px); max-height: max(260px, 100dvh - 340px); box-shadow: 0 0 0 1px var(--line); border-radius: 5px }
+.paper p { text-align: center; color: var(--muted); max-width: 30ch; padding: 12px }
+.paper p:empty { display: none }
+.save { justify-content: end }
+.save small { color: var(--muted); margin-right: auto }
+.save a { font-weight: 600; background: var(--accent); color: var(--bg); text-decoration: none; border-radius: 7px; padding: 10px 18px; white-space: nowrap }
+.save a:hover { background: #ff8976 }
+.save a:not([href]) { opacity: .45 }
+.alc-card .paper img { max-height: max(320px, 100vh - 240px); max-height: max(320px, 100dvh - 240px) }
+@media (max-width: 820px) {
+  .actions { justify-content: space-between; gap: 0 }
+  .actions button, .actions button:last-child { padding-inline: 5px }
+}
+@media (max-width: 540px) {
+  #card { padding: 10px }
+  .fields:not(:empty) { gap: 5px; margin-top: 9px }
+  .fields label { font-size: 12px; align-content: end }
+  .fields select { padding: 7px 1px }
+  .kinds button { font-size: 13px }
+  .paper { padding: 6px; margin-block: 10px }
+  .save { flex-wrap: wrap }
+  .save small:not(:empty) { flex-basis: 100%; text-align: center }
+  .save a { padding: 10px; text-align: center; flex: 1 }
+  .alc-card .paper img { max-height: none }
+  .fields:not(:empty) { grid-template-columns: 1fr 1.4fr 1fr }
+}
+@media (max-width: 370px) {
+  #generate svg { display: none }
+  .fields:not(:empty) { grid-template-columns: 1fr 1fr }
+  .fields label:nth-child(2) { grid-column: span 2; order: 1 }
+  .actions button, .actions button:last-child { padding-inline: 1px; font-size: 12px }
+}
 </style>
 </head>
 <body>
@@ -304,6 +349,7 @@ form button { margin-top: 20px; border-color: #505158; min-width: 88px }
         <button role="tab" id="alcTab" data-tab="alc" aria-controls="alc" data-text="alc"></button>
       </div>
       <div class="actions">
+        <button id="generate"><svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="2" width="16" height="16" rx="3"/><circle cx="7" cy="7" r="1.4"/><path d="m3 15 4-4 3 3 4-5 4 5"/></svg><span data-text="generate"></span></button>
         <button data-action="defaults" data-text="defaults"></button>
         <button data-action="clear" data-text="clear"></button>
       </div>
@@ -647,6 +693,24 @@ form button { margin-top: 20px; border-color: #505158; min-width: 88px }
   // src/i18n.js
   var translations = {
     zh: {
+      generate: "生成图片",
+      download: "下载图片",
+      share: "分享",
+      choose: "请选择",
+      original: "当前配置",
+      after: "转换后配置",
+      compare: "转换对比",
+      full: "ALC 设置",
+      steady: "稳定",
+      fineAim: "精细瞄准",
+      highVelocity: "高速",
+      emptyCard: "请先填写至少一个倍镜数值。",
+      missing: "选好腰射灵敏度、响应曲线和视角死区后，即可预览图片。",
+      failed: "图片生成失败，请重试。",
+      shareFailed: "无法分享，请下载图片。",
+      saveHint: "也可以长按图片保存。",
+      from: "原始档位",
+      game: "Apex 英雄",
       info: "计算说明",
       close: "关闭",
       language: "切换至英文",
@@ -709,6 +773,24 @@ form button { margin-top: 20px; border-color: #505158; min-width: 88px }
       ]
     },
     en: {
+      generate: "Generate Image",
+      download: "Download PNG",
+      share: "Share",
+      choose: "Select",
+      original: "Current Settings",
+      after: "Converted Settings",
+      compare: "Before & After",
+      full: "ALC Settings",
+      steady: "Steady",
+      fineAim: "Fine Aim",
+      highVelocity: "High Velocity",
+      emptyCard: "Enter at least one optic value first.",
+      missing: "Choose your look sensitivity, response curve and deadzone to preview.",
+      failed: "Image generation failed. Please try again.",
+      shareFailed: "Sharing failed. Download the PNG instead.",
+      saveHint: "You can also press and hold the image to save it.",
+      from: "Original",
+      game: "Apex Legends",
       info: "Methodology",
       close: "Close",
       language: "Switch to Chinese",
@@ -772,6 +854,270 @@ form button { margin-top: 20px; border-color: #505158; min-width: 88px }
     }
   };
 
+  // src/display.js
+  var basicKeys = ["deadzone", "outerThreshold", "responseCurve"];
+  var turnKeys = ["yaw", "pitch", "extraYaw", "extraPitch", "ramp", "delay"];
+  var percent = /* @__PURE__ */ new Set(["deadzone", "outerThreshold", "ramp", "delay"]);
+  function formatSetting(key, value, t2) {
+    return value == null ? t2("manual") : value + (percent.has(key) ? "%" : "");
+  }
+  function formatResult(value, t2) {
+    return value.error === "outside" ? t2("outside") : value.slider?.toFixed(1) ?? "—";
+  }
+
+  // src/card.js
+  function cardData(state2, fields2, kind, t2) {
+    const { coefficients, invalid } = readInputs(state2.raw);
+    if (invalid.length) return { error: t2("invalid") };
+    const alc = state2.tab === "alc";
+    if (!alc && !Object.keys(coefficients).length) return { error: t2("emptyCard") };
+    const { lookLevel, curve, deadzone } = alc ? state2 : fields2;
+    if (!lookLevel || !curve || !deadzone) return { error: t2("missing") };
+    const source = lookLevel + "-" + (alc ? state2.adsLevel : state2.source);
+    const target = lookLevel + "-" + state2.target;
+    const compare = kind === "compare";
+    const title = kind === "after" ? target : source;
+    const full = kind === "full" ? convertPresetToALC({ ...state2, coefficients }) : null;
+    const batch = compare || kind === "after" ? convertAll(coefficients, state2.source, state2.target, state2.mode) : null;
+    const rows = OPTICS.map((id, i) => {
+      const value = coefficients[id];
+      const raw = value == null ? "—" : Number.isInteger(value) ? value.toFixed(1) : String(value);
+      const result = full ? full.optics[i] : batch?.[id];
+      return [t2(id), raw, result ? formatResult(result, t2) : raw];
+    });
+    const suffix = translations.en[curve].replaceAll(" ", "");
+    const name = compare ? source + "-to-" + target : (full ? "ALC-" : "") + title + "-" + suffix;
+    return {
+      filename: "Apex-" + name + ".png",
+      title,
+      target,
+      compare,
+      full,
+      rows,
+      heading: t2(kind),
+      mode: t2(state2.mode),
+      curve: t2(curve),
+      deadzone: t2(deadzone)
+    };
+  }
+  var ink = "#f7f7f8";
+  var soft = "#d5d6dd";
+  var muted = "#a6a8b2";
+  var accent = "#ff7057";
+  var sans = '"Segoe UI", -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
+  var mono = 'Consolas, Menlo, "Roboto Mono", monospace';
+  function renderCard(data, t2) {
+    const { full, compare, rows } = data;
+    const canvas = document.createElement("canvas");
+    canvas.width = 1080;
+    canvas.height = full ? 1920 : 1350;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#151619";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.textBaseline = "middle";
+    function text(value, x, y2, size, color, width, right = false, weight = 600, font = sans) {
+      ctx.font = weight + " " + size + "px " + font;
+      ctx.fillStyle = color;
+      ctx.textAlign = right ? "right" : "left";
+      ctx.fillText(value, x, y2, width);
+    }
+    function rule(y2, strong = false) {
+      ctx.fillStyle = strong ? "#46474e" : "#303136";
+      ctx.fillRect(68, y2, 944, 2);
+    }
+    function number(value, x, y2, width, color = ink) {
+      const numeric = /^[\d.%]+$/.test(value);
+      text(
+        value,
+        x,
+        y2,
+        numeric ? full ? 46 : 60 : 34,
+        numeric ? color : muted,
+        width,
+        true,
+        700,
+        numeric ? mono : sans
+      );
+    }
+    ctx.save();
+    ctx.translate(65, 51);
+    ctx.scale(1.8, 1.8);
+    ctx.fillStyle = accent;
+    ctx.fill(new Path2D("M1 27 13 4h6L7 27zm11 0 8-15 11 15h-7l-3.6-5.3L18 27Z"));
+    ctx.restore();
+    text(t2("game"), 142, 80, 38, ink, 390);
+    text(data.heading, 1012, 80, 36, accent, 470, true);
+    if (full) text(t2("from"), 68, 160, 30, muted, 400);
+    const y = full ? 260 : 225;
+    if (compare) {
+      text(data.title, 62, y, 130, ink, 220, false, 700);
+      text("→", 290, y, 86, muted, 105);
+      text(data.target, 414, y, 130, accent, 220, false, 700);
+    } else {
+      text(data.title, 58, y, 176, ink, 490, false, 700);
+    }
+    text(data.curve, 1012, y - 32, 48, ink, compare ? 330 : 465, true);
+    text(t2("deadzone") + " · " + data.deadzone, 1012, y + 36, 34, soft, 340, true, 500);
+    rule(356, true);
+    if (full) {
+      text(t2("basic"), 68, 412, 34, accent, 700);
+      basicKeys.forEach((key, i) => {
+        const x = 68 + i * 324;
+        text(t2(key), x, 482, 32, soft, 305, false, 500);
+        text(formatSetting(key, full.basic[key], t2), x, 545, 48, ink, 305, false, 700);
+      });
+      rule(608, true);
+      text(t2("turn"), 68, 666, 34, accent, 440);
+      text(t2("hipfire"), 784, 666, 32, muted, 214, true);
+      text(t2("ads"), 1012, 666, 32, muted, 214, true);
+      turnKeys.forEach((key, i) => {
+        const line = 749 + 78 * i;
+        rule(line - 40);
+        text(t2(key), 68, line, 36, soft, 495, false, 500);
+        number(formatSetting(key, full.hipfire[key], t2), 784, line, 212);
+        number(formatSetting(key, full.ads[key], t2), 1012, line, 212);
+      });
+      rule(1194, true);
+      text(t2("perOptic"), 68, 1250, 34, accent, 870);
+    } else {
+      text(compare ? t2("optic") + "   /   " + data.mode : t2("perOptic"), 68, 419, 34, muted, 535);
+      if (compare) text(data.title, 758, 419, 36, soft, 190, true);
+      text(compare ? data.target : data.title, 1012, 419, 36, accent, 205, true);
+    }
+    rows.forEach(([label, original, result], i) => {
+      const line = full ? 1328 + i * 65 : 518 + i * 95;
+      rule(line - (full ? 33 : 48));
+      text(label, 68, line, full ? 35 : 42, soft, 465, false, 500);
+      if (compare) number(original, 758, line, 222, soft);
+      number(result, 1012, line, compare ? 232 : 465, compare ? accent : ink);
+    });
+    rule(canvas.height - 104, true);
+    text("Apex Sensitivity Converter", 68, canvas.height - 52, 30, muted, 925, false, 500);
+    return new Promise((resolve, reject) => canvas.toBlob((blob) => blob ? resolve(blob) : reject(), "image/png"));
+  }
+
+  // src/card-dialog.js
+  var fields = {};
+  function openCard(state2, t2) {
+    const alc = state2.tab === "alc";
+    const dialog = document.createElement("dialog");
+    dialog.id = "card";
+    if (alc) dialog.classList.add("alc-card");
+    dialog.setAttribute("aria-labelledby", "cardTitle");
+    dialog.innerHTML = `
+    <div class="card-head"><h2 id="cardTitle"></h2><button class="dismiss">×</button></div>
+    <div class="card-body">
+      <div class="card-options">
+        <div class="kinds"></div>
+        <div class="fields"></div>
+      </div>
+      <div class="paper"><img hidden><p role="status"></p></div>
+      <div class="save"><small></small><button hidden></button><a></a></div>
+    </div>`;
+    document.body.append(dialog);
+    const find = (selector) => dialog.querySelector(selector);
+    find("h2").textContent = t2("generate");
+    const close = find(".dismiss");
+    close.setAttribute("aria-label", t2("close"));
+    close.onclick = () => dialog.close();
+    dialog.onclick = (e) => {
+      if (e.target === dialog) dialog.close();
+    };
+    const img = find("img");
+    const status = find("p");
+    const share = find(".save button");
+    const download = find("a");
+    const hint = find("small");
+    share.textContent = t2("share");
+    download.textContent = t2("download");
+    let kind = alc ? "full" : "original";
+    for (const key of alc ? ["original", "full"] : ["original", "after", "compare"]) {
+      const button = document.createElement("button");
+      button.textContent = t2(key);
+      button.dataset.kind = key;
+      button.onclick = () => {
+        kind = key;
+        update();
+      };
+      find(".kinds").append(button);
+    }
+    if (!alc) {
+      for (const [key, choices] of Object.entries({ lookLevel: LOOK, curve: MENU.curves, deadzone: MENU.deadzones })) {
+        const label = document.createElement("label");
+        label.textContent = t2(key);
+        const select = document.createElement("select");
+        select.name = key;
+        select.add(new Option(t2("choose"), ""));
+        for (const value of Object.keys(choices)) select.add(new Option(key === "lookLevel" ? value : t2(value), value));
+        select.value = fields[key] || "";
+        select.onchange = () => {
+          fields[key] = select.value;
+          update();
+        };
+        label.append(select);
+        find(".fields").append(label);
+      }
+    }
+    let revision = 0;
+    let url;
+    function reset() {
+      revision++;
+      if (url) URL.revokeObjectURL(url);
+      url = null;
+      img.hidden = share.hidden = true;
+      img.removeAttribute("src");
+      share.onclick = null;
+      download.removeAttribute("href");
+      download.removeAttribute("download");
+      hint.textContent = status.textContent = "";
+    }
+    async function update() {
+      reset();
+      const current = revision;
+      for (const button of dialog.querySelectorAll("[data-kind]")) {
+        button.setAttribute("aria-pressed", button.dataset.kind === kind);
+      }
+      try {
+        const data = cardData(state2, fields, kind, t2);
+        if (data.error) {
+          status.textContent = data.error;
+          return;
+        }
+        const blob = await renderCard(data, t2);
+        if (current !== revision) return;
+        url = URL.createObjectURL(blob);
+        img.src = url;
+        img.alt = data.heading + " · " + data.title;
+        await img.decode();
+        if (current !== revision) return;
+        img.hidden = false;
+        download.download = data.filename;
+        download.href = url;
+        if (matchMedia("(pointer: coarse)").matches) hint.textContent = t2("saveHint");
+        if (navigator.share && navigator.canShare && window.File) {
+          const files = [new File([blob], data.filename, { type: blob.type })];
+          if (!navigator.canShare({ files })) return;
+          share.hidden = false;
+          share.onclick = async () => {
+            try {
+              await navigator.share({ files });
+            } catch (err) {
+              if (err.name !== "AbortError" && current === revision) hint.textContent = t2("shareFailed");
+            }
+          };
+        }
+      } catch {
+        if (current === revision && img.hidden) status.textContent = t2("failed");
+      }
+    }
+    dialog.onclose = () => {
+      reset();
+      dialog.remove();
+    };
+    dialog.showModal();
+    update();
+  }
+
   // src/app.js
   var $ = (selector) => document.querySelector(selector);
   var $$ = (selector) => document.querySelectorAll(selector);
@@ -793,9 +1139,6 @@ form button { margin-top: 20px; border-color: #505158; min-width: 88px }
     curve: Object.keys(MENU.curves).filter((key) => MENU.curves[key] !== null),
     deadzone: Object.keys(MENU.deadzones)
   };
-  var basicKeys = ["deadzone", "outerThreshold", "responseCurve"];
-  var turnKeys = ["yaw", "pitch", "extraYaw", "extraPitch", "ramp", "delay"];
-  var percent = /* @__PURE__ */ new Set(["deadzone", "outerThreshold", "ramp", "delay"]);
   function element(parent, tag, key) {
     const el = document.createElement(tag);
     if (key) el.dataset.text = key;
@@ -877,10 +1220,10 @@ form button { margin-top: 20px; border-color: #505158; min-width: 88px }
   function displayResult(el, value) {
     const outside = value.error === "outside";
     el.className = outside ? "outside" : value.slider == null ? "empty" : "";
-    el.textContent = outside ? t("outside") : value.slider?.toFixed(1) ?? "—";
+    el.textContent = formatResult(value, t);
   }
   function displaySetting(cell, key, value) {
-    cell.textContent = value == null ? t("manual") : value + (percent.has(key) ? "%" : "");
+    cell.textContent = formatSetting(key, value, t);
     cell.classList.toggle("manual", value == null);
   }
   function calculate() {
@@ -969,6 +1312,7 @@ form button { margin-top: 20px; border-color: #505158; min-width: 88px }
     }
     localize();
   });
+  $("#generate").addEventListener("click", () => openCard(state, t));
   $("#info").addEventListener("click", () => $("dialog").showModal());
   $("dialog").addEventListener("click", (e) => {
     if (e.target === $("dialog")) e.target.close();

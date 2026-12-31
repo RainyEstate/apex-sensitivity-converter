@@ -1,5 +1,11 @@
 export const translations = {
   zh: {
+    generate: '生成图片', download: '下载图片', share: '分享', choose: '请选择',
+    original: '当前配置', after: '转换后配置', compare: '转换对比', full: 'ALC 设置',
+    steady: '稳定', fineAim: '精细瞄准', highVelocity: '高速',
+    emptyCard: '请先填写至少一个倍镜数值。', missing: '选好腰射灵敏度、响应曲线和视角死区后，即可预览图片。',
+    failed: '图片生成失败，请重试。', shareFailed: '无法分享，请下载图片。', saveHint: '也可以长按图片保存。',
+    from: '原始档位', game: 'Apex 英雄',
     info: '计算说明', close: '关闭', language: '切换至英文', tabs: '转换工具',
     levels: '档位转换', alc: 'ALC 转换', defaults: '使用默认 1.0', clear: '全部清空', swap: '互换开镜档位',
     source: '当前开镜灵敏度', target: '目标开镜灵敏度', mode: '转换模式',
@@ -22,6 +28,12 @@ export const translations = {
     ],
   },
   en: {
+    generate: 'Generate Image', download: 'Download PNG', share: 'Share', choose: 'Select',
+    original: 'Current Settings', after: 'Converted Settings', compare: 'Before & After', full: 'ALC Settings',
+    steady: 'Steady', fineAim: 'Fine Aim', highVelocity: 'High Velocity',
+    emptyCard: 'Enter at least one optic value first.', missing: 'Choose your look sensitivity, response curve and deadzone to preview.',
+    failed: 'Image generation failed. Please try again.', shareFailed: 'Sharing failed. Download the PNG instead.', saveHint: 'You can also press and hold the image to save it.',
+    from: 'Original', game: 'Apex Legends',
     info: 'Methodology', close: 'Close', language: 'Switch to Chinese', tabs: 'Converters',
     levels: 'Sensitivity Converter', alc: 'ALC Converter', defaults: 'Use default 1.0', clear: 'Clear all', swap: 'Swap ADS levels',
     source: 'Current ADS Sensitivity', target: 'Target ADS Sensitivity', mode: 'Mode',

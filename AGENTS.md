@@ -1,13 +1,13 @@
 # AGENTS.md — developer guide
 
-You are continuing development of the Apex Sensitivity Converter for its
+Web only. You are continuing development of the Apex Sensitivity Converter for its
 owner, Jade (GitHub: RainyEstate). Read `HANDOVER.md` first, then
 `docs/METHODOLOGY.md` and `docs/SOURCES.md`.
 
 ## Hard rules
 
 - This repository is **private**. Never make it public, enable GitHub
-  Pages, publish a Release, create a release tag, or distribute an EXE
+  Pages, publish a Release, or create a release tag
   without Jade's explicit approval in chat.
 - Never pre-fill personal sensitivity values or use them as defaults or
   placeholders. Inputs start blank.
@@ -29,7 +29,10 @@ src/styles.css              all styles
 tests/                      node --test suites (engine + alc)
 scripts/build-dist.mjs      bundles dist/ and standalone/ from one source
 scripts/check-browser.mjs   Playwright UI and offline tests
-src-tauri/                  Tauri 2 shell (same frontend, offline EXE)
+src/card.js                 Canvas PNG rendering from shared engine results
+src/card-dialog.js          preview, download and optional native file sharing
+src/display.js              shared menu formatting
+scripts/check-cards.mjs     offline and web PNG checks
 standalone/                 single-file HTML build of current UI
 docs/RESEARCH.md            original research notes
 docs/METHODOLOGY.md         math + evidence levels
@@ -44,11 +47,9 @@ npm run dev     # local server http://localhost:8123 (ES modules need HTTP)
 npm test        # node --test, no dependencies needed
 npm run build   # build dist/ and standalone/ after npm ci
 npm run test:browser  # run UI checks with Chrome or Edge
-npm ci && npm run tauri build   # Windows EXE (needs Rust; unverified)
 ```
 
-The web app has zero runtime dependencies. Development tools are Tauri CLI,
-esbuild and Playwright Core. Keep package-lock.json committed.
+The web app has zero runtime dependencies. Development tools are esbuild and Playwright Core. Keep package-lock.json committed.
 
 ## Principles
 
@@ -62,6 +63,8 @@ esbuild and Playwright Core. Keep package-lock.json committed.
   for primary action/selected emphasis; tabular numbers; no gradients,
   glassmorphism, glow, emoji, marketing copy. Desktop ALC two-column,
   mobile single column.
+- Keep image export local. Reuse the engine, require explicit metadata for
+  level cards, and reuse the preview Blob for download and native share.
 - Partial input must keep working: blank = "—", excluded from calculation.
 - EN and ZH must stay at parity; Chinese parameter names fully Chinese.
 - Every engine change needs tests; run `npm test` before committing.

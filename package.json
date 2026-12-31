@@ -1,5 +1,5 @@
 {
-  "description": "Offline Apex Legends controller ADS and ALC converter",
+  "description": "Web-based controller sensitivity utility for Apex Legends",
   "license": "MIT",
   "name": "apex-sensitivity-converter",
   "private": true,
@@ -8,13 +8,11 @@
     "test": "node --test tests/*.test.js",
     "build": "node scripts/build-dist.mjs",
     "dev": "node scripts/dev.mjs",
-    "tauri": "tauri",
-    "test:browser": "node scripts/build-dist.mjs && node scripts/check-browser.mjs"
+    "test:browser": "node scripts/build-dist.mjs && node scripts/check-browser.mjs && node scripts/check-cards.mjs"
   },
   "type": "module",
   "version": "1.0.0",
   "devDependencies": {
-    "@tauri-apps/cli": "^2",
     "esbuild": "0.25.12",
     "playwright-core": "1.56.1"
   }
