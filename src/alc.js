@@ -58,15 +58,18 @@ export function convertPresetToALC({ adsLevel, curve = 'linear', deadzone = 'sma
   if (!(curve in CURVES)) throw new RangeError(`Unsupported response curve: ${curve}`);
   if (!(deadzone in DEADZONES)) throw new RangeError(`Unsupported deadzone: ${deadzone}`);
 
-  const values = OPTICS.map((o) => coefficients[o.id]);
+  // Partial input is allowed: null/undefined means "not filled in".
+  const values = OPTICS.map((o) => coefficients[o.id] ?? null);
   for (const v of values) {
+    if (v === null) continue;
     const check = validateCoefficient(v);
     if (!check.ok) throw new TypeError(`Invalid coefficient ${v}: ${check.error}`);
   }
 
-  const base = chooseAdsBase(preset, values);
+  const base = chooseAdsBase(preset, values.filter((v) => v !== null));
   const optics = OPTICS.map((optic, i) => {
     const original = values[i];
+    if (original === null) return { id: optic.id, label: optic.label, original: null, slider: null };
     const exact = original / base.scale;
     const slider = Math.max(0.1, roundToSlider(exact));
     const before = { yaw: preset.yaw * original, pitch: preset.pitch * original };
@@ -99,6 +102,7 @@ export function convertPresetToALC({ adsLevel, curve = 'linear', deadzone = 'sma
     param('adsRampUpDelay', pct(preset.delay), '%', 'experimental'),
   ];
 
-  const maxAbsError = Math.max(...optics.flatMap((o) => [Math.abs(o.errorPct.yaw), Math.abs(o.errorPct.pitch)]));
+  const filled = optics.filter((o) => o.slider !== null);
+  const maxAbsError = filled.length ? Math.max(...filled.flatMap((o) => [Math.abs(o.errorPct.yaw), Math.abs(o.errorPct.pitch)])) : null;
   return { adsLevel, curve, deadzone, base, params, optics, maxAbsError };
 }

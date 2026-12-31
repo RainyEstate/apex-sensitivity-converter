@@ -59,3 +59,13 @@ test('invalid inputs rejected', () => {
   assert.throws(() => convertPresetToALC({ adsLevel: 1, curve: 'steady', coefficients: EXAMPLE }), RangeError);
   assert.throws(() => convertPresetToALC({ adsLevel: 1, coefficients: { ...EXAMPLE, '1x': 0 } }), TypeError);
 });
+
+test('partial coefficients: blanks stay blank, no fake results', () => {
+  const r = convertPresetToALC({ adsLevel: 1, coefficients: { '1x': 2.9 } });
+  assert.equal(typeof r.optics[0].slider, 'number');
+  assert.equal(r.optics[1].slider, null);
+  const empty = convertPresetToALC({ adsLevel: 2, coefficients: {} });
+  assert.ok(empty.optics.every((o) => o.slider === null));
+  assert.equal(empty.maxAbsError, null);
+  assert.equal(param(empty, 'adsYawSpeed'), 60); // base params still generated
+});
