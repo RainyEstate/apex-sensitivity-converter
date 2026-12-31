@@ -5,7 +5,7 @@
   "identifier": "com.rainyestate.apex-sensitivity-converter",
   "build": {
     "frontendDist": "../dist",
-    "devUrl": "http://localhost:8123",
+    "devUrl": "http://127.0.0.1:8123",
     "beforeDevCommand": "npm run dev",
     "beforeBuildCommand": "npm run build"
   },

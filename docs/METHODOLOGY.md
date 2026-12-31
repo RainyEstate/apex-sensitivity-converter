@@ -1,141 +1,82 @@
-# Methodology — sensitivity conversion math
+# 计算方法与误差
 
-Evidence levels used below: **verified** (game-file extraction or
-multi-source agreement), **convention** (community-agreed value, not
-measured), **experimental** (plausible mapping, unconfirmed),
-**unverified** (claimed by a single unreliable source).
+本工具估算**同一把武器、同一倍镜、完成开镜后**的基础视角速度。只比较同一轴、相同输入区间。没有读取游戏文件、模拟手柄、修改配置或推断辅瞄强度。来源、适用日期、实测与推测的区别见 [资料核对](SOURCES.md) 和 [研究记录](RESEARCH.md)。
 
-## Core model
+## 一、历史参数
 
-A standard preset is a parameter bundle, not a single multiplier.
-Effective turn speed for an optic:
+[ChrisYooApproved 的修订表](https://www.reddit.com/r/CompetitiveApex/comments/wvr1w8/values_for_standard_sensitivities_from_vpk_files/) 发布于 2022-08。2026-12-31 核对文字表、编辑记录与评论。版本号不详，尚无当前客户端的逐项复提。只读 Looksensitivity 和 Looksensitivity_zoomed，排除两个 titan 变体。下表每行首列为游戏档位，文件索引为档位减 1。X 和 Y 指水平、垂直。A 列均为文件中的 Accel Max Speed 原值。
 
-```
-effective_yaw   = base_yaw   × coefficient
-effective_pitch = base_pitch × coefficient
-```
+| 状态 | 档位 | X | Y | AX | AY | 延迟 | 时长 | Cutoff |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 腰射 | 1 | 50 | 50 | 60 | 0 | .05 | .5 | 20 |
+| | 2 | 80 | 50 | 150 | 120 | 0 | .3 | 30 |
+| | 3 | 160 | 120 | 220 | 0 | 0 | .33 | 50 |
+| | 4 | 240 | 200 | 220 | 0 | 0 | .3 | 55 |
+| | 5 | 380 | 240 | 0 | 0 | 0 | 0 | 60 |
+| | 6 | 450 | 300 | 0 | 0 | 0 | 0 | 60 |
+| | 7 | 500 | 500 | 0 | 0 | 0 | 0 | 60 |
+| | 8 | 500 | 500 | 0 | 0 | 0 | 0 | -1 |
+| 开镜 | 1 | 35 | 35 | 20 | 0 | .05 | .5 | 20 |
+| | 2 | 60 | 50 | 35 | 35 | 0 | .5 | 20 |
+| | 3 | 110 | 75 | 30 | 30 | .25 | 1 | 30 |
+| | 4 | 150 | 80 | 0 | 0 | 0 | 0 | 35 |
+| | 5 | 200 | 90 | 0 | 0 | 0 | 0 | 50 |
+| | 6 | 450 | 300 | 0 | 0 | 0 | 0 | -1 |
+| | 7 | 500 | 500 | 0 | 0 | 0 | 0 | -1 |
+| | 8 | 500 | 500 | 0 | 0 | 0 | 0 | -1 |
 
-One per-optic coefficient scales both axes. Coefficients are set in
-Advanced Look Controls → Custom ADS Controls → Per Optic ADS Sensitivity
-(8 entries: 1x/Iron, 2x, 3x, 4x, 6x, 8x, 10x, Seer Passive; default 1.0,
-UI step 0.1). With Custom Look Controls **off**, the coefficients still
-apply on top of the standard preset ("bleed-through", verified by player
-testing); ALC yaw/pitch/curve/deadzone do not bleed through. This is what
-makes the "41/42" setup work: low base ADS level + high coefficients.
+X、Y 及 AX、AY 保留游戏速度单位。社区常按度/秒解释，本工具只需同单位比值，不把表值直接等同于画面角速度。时间按秒解读，Cutoff 原值及单位不作推断。16 行共用 cfg/aimassist/accelcurve.txt，原帖列出线性变换与三个点 (0.3,0.15)、(0.6,0.4)、(1,1)。这些点不用于补档、还原外圈或决定响应曲线。
 
-Whether the coefficient also scales Extra Yaw/Pitch is **unverified**; it
-affects only peak outer-stick speed, not base tracking speed.
+## 二、三种输入条件
 
-## Preset parameters (verified, 2022 VPK extraction)
-
-Hipfire level 4: Yaw 240, Pitch 200, Extra Yaw 220, Extra Pitch 0,
-Ramp-up Delay 0 s, Ramp-up Time 0.3 s, Cutoff 55.
-
-ADS levels:
-
-| Level | Yaw | Pitch | Extra Yaw | Extra Pitch | Delay (s) | Ramp (s) | Cutoff |
-|------:|----:|------:|----------:|------------:|----------:|---------:|-------:|
-| 1 | 35 | 35 | 20 | 0 | 0.05 | 0.5 | 20 |
-| 2 | 60 | 50 | 35 | 35 | 0 | 0.5 | 20 |
-| 3 | 110 | 75 | 30 | 30 | 0.25 | 1.0 | 30 |
-| 4 | 150 | 80 | 0 | 0 | 0 | 0 | 35 |
-
-Units are degrees/second at full stick deflection (base, before Extra).
-No evidence these changed after 2022; the Aug 2024 aim-assist reduction
-(PC −25%) did not document preset speed changes. Hipfire 1–3/5–8 and
-ADS 5–8 full rows are **unverified** and not implemented.
-
-`Target Angle Vel Cutoff` is a real VPK field; its interpretation as the
-aim-assist rotational-compensation threshold is player theory
-(experimental), documented in docs/SOURCES.md, unused in calculations.
-
-## Preset → preset conversion
-
-Preserve effective speed: `new_coefficient = old × (source_base / target_base)`.
-
-Yaw:pitch ratios differ per level (ADS1 35/35, ADS2 60/50, ADS3 110/75),
-so both axes cannot be preserved simultaneously. Three modes:
-
-- **Horizontal**: factor = source_yaw / target_yaw. Vertical error remains
-  (e.g. 4-1→4-2 vertical ≈ −17% at base speed).
-- **Vertical**: factor = source_pitch / target_pitch.
-- **Balanced**: factor = √(yaw_ratio × pitch_ratio); yaw/pitch errors are
-  equal magnitude, opposite sign (log-scale).
-
-Preset level numbers are **not** linear: 4-1→4-2 yaw scales ×60/35 ≈ 1.71,
-pitch ×50/35 ≈ 1.43. Dividing coefficients by 2 is wrong (regression
-tested). Example 4-1→4-2 horizontal: 2.9 → 2.9×35/60 = 1.692 → slider 1.7.
-
-Rounding: results round to the in-game 0.1 step (half up, with a 1e-9
-epsilon against float error, e.g. 1.65 → 1.7), clamped to minimum 0.1.
-Error percentages in the engine are computed from the rounded slider value
-(what the player actually sets), not the exact value.
-
-What conversion cannot preserve: Extra Yaw/Pitch, ramp delay/time and
-cutoff belong to the base level and change with it. 4-1 and 4-2 share
-cutoff 20; 4-3 has 30; 4-4 has 35.
-
-## Preset → ALC conversion
-
-ALC slider ranges are not officially published. Observed/claimed:
-Response Curve 0–30, Extra max ≈250, ramp sliders in %, Yaw/Pitch max 500.
-Claimed ADS Yaw minimum 60 is **unverified** (single unreliable source,
-whose other bounds contradict observed values).
-
-Parameter mapping implemented in `src/alc.js`:
-
-| ALC parameter | Value | Evidence |
+| 场景 | 处理 | 不能推出的结论 |
 |---|---|---|
-| Deadzone | None = 0%, Small = 3% | 0 verified; 3% convention (sources give 3–5%) |
-| Outer Threshold | 2% | convention |
-| Response Curve | Linear = 0, Classic = 10 | 0 verified; 10 mainstream, 8 minority |
-| Yaw / Pitch Speed | 240 / 200 (hipfire 4) | verified (VPK) |
-| Turning Extra Yaw / Pitch | 220 / 0 | verified (VPK) |
-| Turning Ramp-up Time / Delay | 30% / 0% | experimental (% = seconds × 100) |
-| ADS Yaw / Pitch Speed | preset base, or rescaled (below) | verified / approx. when rescaled |
-| ADS Turning Extra Yaw / Pitch | preset Extra × scale | experimental |
-| ADS Ramp-up Time / Delay | ramp/delay seconds × 100, capped 100% | experimental |
-| Per-optic coefficients | unchanged, or ÷ scale when rescaled | verified model |
+| 普通数字 | 玩家主动选择 1.0 作为中性系数。若普通独立倍镜选择了不同 ADS 档，按实际档位分批算。 | 目标小数无法直接填进普通整数档位选择器。 |
+| 数字加 ALC 系数 | 仅在本机确认关掉完整 ALC 后倍率仍生效时，输入该系数。每镜独立，假定普通独立倍镜未同时覆盖。 | 不推断残留开关、切镜过渡、叠加顺序或平台一致性。 |
+| 完整 ALC | 从数字输入生成手动填写建议。完整 ALC 有自己的曲线、加速及目标补偿设置。 | 不保证与数字档同一响应，也不反解任意自定义 ALC。 |
 
-Steady / Fine Aim / High Velocity curves and Large deadzone: no reliable
-ALC equivalents — not offered.
+腰射与 ADS 原表独立。没有证据把腰射写进稳态 ADS 比值，因此档位页只选 ADS。完整 ALC 单独选择两者。希尔被动有独立入口，暂按同一比例作条件估算，缺独立速度标定。若游戏里只有标准档位可选，结果应在高级视角控制的各倍镜菜单使用。
 
-### The 35/35 → 67/67 rescale (ADS 1)
+## 三、离散优化
 
-ADS 1 base speed 35/35 is below the claimed ALC ADS Yaw minimum (60). If
-that minimum is real, 35 cannot be entered. The tool therefore searches
-integer ALC base speeds ≥ 60 (preserving the preset yaw:pitch ratio) and
-divides every coefficient by the same scale factor, choosing the base that
-minimises the worst per-optic rounding error at the 0.1 coefficient step
-(pitch-base rounding error included). Effective speeds are unchanged
-except for rounding.
+令 s、t 为源、目标的两轴基础速度，c 为当前倍镜系数，k 为候选。假设某一轴同一输入下速度能分解成共同因子 F、基础速度和倍镜系数的乘积，F 包含不变的武器、变焦和摇杆响应。F 不为零且前后相同时可约去。接近死区、开镜过渡、摇杆外圈、有目标或曲线不同，均可能破坏该假设。
 
-For the reference coefficient set used in tests
-(2.9/3.4/3.2/3.3/4.0/4.0/4.0/7.8) the optimum is base **67/67**
-(scale ≈ 1.914), coefficients 1.5/1.8/1.7/1.7/2.1/2.1/2.1/4.1, max
-effective-speed error ≈ 1.3%. The optimum depends on the entered
-coefficients; with none entered it falls back to 60/60. If the real
-slider allows 35, entering 35/35 with original coefficients is exact —
-this caveat is documented here and in the in-page Methodology, not on the
-main UI (owner decision).
+定义 a = tX/sX，b = tY/sY，eX = ak/c − 1，eY = bk/c − 1。
 
-ADS 2 base 60/50 and ADS 3 base 110/75 fit the claimed range directly;
-coefficients carry over unchanged, zero rounding error.
+| 目标 | 连续解 | 取舍 |
+|---|---|---|
+| 水平或垂直绝对相对误差最小 | c/a 或 c/b | 另一轴可能偏差明显 |
+| 相对误差平方和最小 | c(a+b)/(a²+b²) | 对 k 求导为零。总平方误差小，较差轴可能更差 |
+| 最大绝对相对误差最小 | 2c/(a+b) | 折中模式。使较差的一轴尽量接近原速 |
+| 对数误差对称 | c/√(ab) | 交接版本的几何平均，衡量互逆倍数，不能保证最大百分比误差最小 |
 
-### Aim assist separation
+折中模式在两个单轴零点之间，一项绝对误差下降，另一项上升。交点满足 eX = −eY。凸目标两侧斜率可以不同，因此取连续解两侧相邻刻度分别计算成本，平局取较大值。例：ADS 4 → 2、c=2.9，连续解 5.65854，5.6 的最坏误差 22.76%，5.7 为 22.84%，选 5.6。普通四舍五入会错选。单轴取最近刻度，半刻度向上。测试独立遍历 8×8×3×120 个输入和每个输入的 120 个输出。
 
-ALC does not disable aim assist. Target Compensation and Melee Target
-Compensation are independent toggles in Settings → Controller → Advanced
-Look Controls (EA documentation). "Aim Assist Off Training" = these ALC
-parameters + manually switching Target Compensation off (Melee optional).
-Sensitivity conversion and aim assist are separate systems; the UI
-therefore titles output "Suggested ALC settings", never "equivalent".
+本预览按 0.1 步进，在 0.1–12.0 内工作。端点是软件保护范围，不能当作游戏极限。超界时分析层仍保存边界候选及误差，界面提示超界，不显示被截断的数字。输入不提前取整，使用双精度，在刻度平局附近仅留机器精度容差。空白、错误、超界分别处理。交换只改变两个档位，连续换两次不会损失小数。
 
-## Known errors / non-equivalence summary
+## 四、ALC 菜单映射与约束
 
-- Preset→preset: one axis exact (or balanced split), other axis off by the
-  ratio mismatch; Extra/ramp/cutoff change with base level; 0.1 rounding.
-- Preset→ALC: base speeds exact (ADS 2/3/4) or ≤ ~1–2% rounding (ADS 1
-  rescale); curve/deadzone/outer-threshold are convention values; ramp %
-  and Extra scaling experimental; peak outer-stick feel may differ.
-- Nothing in this tool is claimed to be 100% equivalent.
+| 菜单 | 来源及规则 | 证据限制 |
+|---|---|---|
+| 视角死区 | 无先试 0%。小、大显示需实测 | 不采用固定 3%。不同设置下漂移报告冲突 |
+| 外部阈值 | 2% 起点 | 社区约定，缺乏逐档标定 |
+| 响应曲线 | 线性 0，经典 10 | 社区起点。稳定、精细瞄准、高速没有可靠单值映射 |
+| 腰射与开镜水平、垂直速度 | 优先保留表中 X、Y | 正整数 1–500 为求解域，数据实际只用 35–500。未断言最小可填值 |
+| 转向额外水平、垂直速度 | 分别取 AX、AY 作候选，工作域 0–250 | 社区对照表参考，不证明相加语义。暂不随系数或基础速度缩放 |
+| 转向加速时间、延迟 | 分别取时长、延迟乘 100，按 1% 取整，仅接受 0–100% | 社区映射，例如 0.25 → 25%，未校准完整时间曲线 |
+| 各倍镜 | 逐项用同一基础速度对求最小最大误差 | 在原速能保留且输入为整刻度时直接沿用。空项不参与 |
+| 目标补偿 | 玩家手动决定 | 不向转速添加任何补偿，也不自动更改游戏开关 |
+
+文件中的响应曲线变换为 Linear 线性、Classic 平方、Steady 立方，Fine Aim 还有 (0.1,0.4)、(0.98,0.6)、(0.981,1) 等节点再配立方，High Velocity 在 (0.25,1) 后饱和并配平方。未知 ALC 滑杆到函数的映射，不能靠指数猜测设置。
+
+### 约束与 67 的由来
+
+[社区 ALC 对照](https://www.reddit.com/r/apexuniversity/comments/1w8e5a7/) 有 35/35 方案。没有找到 60 为当前统一硬下限的可靠证据。默认保留原速，优先保护部分填写时未涉及的倍镜和基础响应。若原速在网格上，只有倍镜刻度造成舍入误差。即使某个精细小数可以通过大改基础速度凑成零误差，也不为此改变所有倍镜。
+
+仅当给定网格排除原速，chooseAdsBase 才枚举合法水平和垂直速度对。对每对速度，各镜独立选最优刻度，再取所有已填镜及两轴中最大绝对相对误差。可用 |a−b|/(a+b) 作为忽略离散限制的下界剪枝。平局取 (a−1)²+(b−1)² 较小者，再按水平、垂直从小到大。无输入且原速不可用时不猜替代速度。不能可靠标定峰值，对加速曲线不做拟合。此优化可通过函数第二参数传入实测两轴网格，不在主界面提供假设参数按钮。
+
+内部八项回归样本在 **假定两轴下限均为 60**、上限 500、整数步进时，ADS 1 最优为 67/67，八镜按菜单顺序两轴误差均约为 −0.99%、+1.34%、+1.70%、−1.39%、+0.50%、+0.50%、+0.50%、+0.62%。最大值来自 113.9 对 112，修正交接文档中 1.3% 的说法。同一条件下 ADS 2 的 60/50 也不可用，最优 73/61，最坏 1.15%。这两个解都只对给定网格和数据成立。允许原值时，样本两档基础模型舍入误差都为零。
+
+### 单镜核算
+
+ADS 1 → 2，水平优先，1 倍镜输入 2.9。源两轴为 101.5。连续解 101.5/60，目标系数 1.7，得到 102 和 85。水平 +0.49%，垂直 −16.26%（连续解为 −16.67%）。原始加速字段由 20/0 变成 35/35，延迟由 .05 变成 0，时长都是 .5。若额外速度是独立加项，满杆末端水平示意值分别是 121.5 和 137。若它也乘系数则分别是 159.5 和 161.5。两种推演都缺实机证明，不能用基础速度匹配代替满杆验证。

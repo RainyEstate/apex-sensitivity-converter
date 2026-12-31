@@ -1,0 +1,980 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Apex Sensitivity Converter</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23ff674f' d='M1 27 13 4h6L7 27zm11 0 8-15 11 15h-7l-3.6-5.3L18 27Z'/%3E%3C/svg%3E">
+  <style>
+:root {
+  color-scheme: dark;
+  --bg: #101113;
+  --panel: #191a1d;
+  --inset: #121316;
+  --line: #303136;
+  --rule: #28292e;
+  --ink: #f5f5f6;
+  --soft: #c5c6cd;
+  --muted: #a1a3ad;
+  --accent: #ff7057;
+  --pad: clamp(22px, 2.35vw, 34px);
+  --row: clamp(46px, 5.8vh, 62px);
+  --input-height: clamp(34px, 4.1vh, 42px);
+  --segment: 36px;
+  font: 15px/1.45 "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  font-variant-numeric: tabular-nums;
+  background: var(--bg);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+* { box-sizing: border-box; margin: 0; padding: 0 }
+[hidden] { display: none !important }
+button, label { -webkit-tap-highlight-color: transparent; touch-action: manipulation }
+button, input { color: inherit; font: inherit; font-variant-numeric: tabular-nums }
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 34px;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  padding: 0 12px;
+  color: var(--soft);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background .14s, color .14s, border-color .14s;
+}
+button:hover { background: #27282c; color: white }
+button:active { background: #35363b }
+button:focus-visible, input[type=radio]:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px }
+svg { flex: none }
+button svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round }
+.shell { width: min(100% - 64px, 960px); margin-inline: auto }
+header { border-bottom: 1px solid var(--rule) }
+header .shell, h1, .tools, .toolbar, .actions, #tabs { display: flex; align-items: center }
+header .shell, .toolbar { justify-content: space-between }
+header .shell { min-height: clamp(64px, 8vh, 80px) }
+h1 { font-size: 19px; letter-spacing: -.5px; font-weight: 630; line-height: 1.2; gap: 12px }
+h1 svg { color: var(--accent) }
+.tools { gap: 10px }
+#lang { border-color: var(--line); min-width: 73px }
+.toolbar { margin: clamp(22px, 4.2vh, 54px) 0 18px; gap: 12px }
+#tabs, .segments { gap: 3px; padding: 4px; border-radius: 10px; border: 1px solid var(--line) }
+#tabs { background: var(--panel) }
+#tabs button { min-width: 126px; font-size: 15px; padding: 0 20px; min-height: 36px }
+#tabs button[aria-selected=true], .segments input:checked + span {
+  color: white;
+  background: #383a40;
+  font-weight: 600;
+  box-shadow: inset 0 1px 0 #ffffff13, 0 1px 3px #0004;
+}
+.actions { gap: 6px }
+.actions button:last-child { color: var(--muted); padding-inline: 13px; border-color: var(--line) }
+.actions button:hover { color: var(--ink) }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 15px; overflow: hidden }
+.settings { display: grid; gap: 20px; padding: 26px var(--pad) }
+.pair { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 20px }
+#swap { padding: 0; width: 40px; height: 40px; margin-bottom: 3px; border-color: #3a3c42; border-radius: 50% }
+#swap:hover { color: var(--accent) }
+[data-control] > span { display: block; font-size: 14px; color: var(--soft); margin-bottom: 9px; font-weight: 550 }
+.segments { background: var(--inset); display: flex; align-items: stretch }
+.segments label { flex: 1; position: relative; cursor: pointer }
+.segments input { position: absolute; opacity: 0; width: 1px; height: 1px }
+.segments label span {
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  min-height: var(--segment);
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--soft);
+  transition: background .08s;
+}
+.segments label:hover span { background: var(--rule); color: var(--ink) }
+.pair input:checked + span, .left > .settings > [data-control] input:checked + span {
+  background: var(--accent);
+  color: #20110e;
+  font-weight: 700;
+}
+[data-control=mode] { display: flex; align-items: center; gap: 22px }
+[data-control=mode] > span { margin: 0 }
+[data-control=mode] .segments { flex: 1; max-width: 380px }
+[data-control=mode] .segments span, .options .segments span { font-size: 14px; min-height: 31px }
+table { width: 100%; border-collapse: collapse; table-layout: fixed }
+th { font-weight: 500; text-align: left }
+th:first-child { padding-left: var(--pad) }
+thead th, h3 { font-size: 14px; font-weight: 550; color: var(--muted) }
+.inputs { margin-bottom: 10px }
+.inputs thead { background: #1f2024; border-block: 1px solid var(--line) }
+.inputs thead th { height: 42px }
+.inputs tbody tr { height: var(--row) }
+.inputs tbody tr + tr { border-top: 1px solid var(--rule) }
+.inputs tbody tr:focus-within { background: #ffffff03 }
+.inputs th:not(:first-child), .inputs td { text-align: center }
+.inputs label { cursor: text }
+input[type=text] {
+  background: var(--inset);
+  border: 1px solid #393b42;
+  border-radius: 7px;
+  width: min(72%, 142px);
+  height: var(--input-height);
+  padding: 0 6px;
+  font-size: 17px;
+  font-weight: 550;
+  text-align: center;
+  transition: border-color .14s;
+}
+input[type=text]:hover { border-color: #60616a }
+input[type=text]:focus { outline: none; border-color: var(--accent) }
+input[aria-invalid] { border-color: var(--accent); color: #ff9c89 }
+output { font-size: 21px; font-weight: 650 }
+.empty { color: #898b94; font-weight: 400 }
+.outside, .manual, #message { color: #ff9986; font-size: 14px; font-weight: 500 }
+#message:not(:empty) { padding: 12px 0 0 }
+footer { color: var(--muted); font-size: 13px; text-align: center; padding: 20px 0 24px }
+
+#alc { display: grid; grid-template-columns: 47fr 53fr; --pad: clamp(20px, 2.1vw, 30px) }
+#alc .settings { gap: 16px; padding-block: 23px }
+.options { display: grid; grid-template-columns: 2fr 3fr; gap: 14px }
+.left { border-right: 1px solid var(--line) }
+@media (min-width: 821px) {
+  .left input[type=text] { width: min(75%, 120px) }
+  .left .inputs tr > :last-child { display: none }
+}
+.right { display: flex; flex-direction: column; padding: 23px var(--pad) 16px }
+h2 { font-weight: 620; font-size: 18px; letter-spacing: -.2px }
+.right h3 { margin: 20px 0 10px; font-weight: 600 }
+#basic { display: grid; grid-template-columns: repeat(3, 1fr); margin-bottom: 22px; gap: 8px }
+dt, .turn tbody th { font-size: 14px; font-weight: 400; color: var(--soft) }
+dd, .turn td { font-size: 17px; font-weight: 620 }
+#basic dd { margin-top: 3px }
+.turn th:first-child { width: 52%; padding-left: 0 }
+.turn th:not(:first-child), .turn td { text-align: right }
+.turn thead th { height: 40px; border-block: 1px solid var(--line) }
+.turn tbody tr { height: clamp(35px, 4.7vh, 49px); border-bottom: 1px solid var(--rule) }
+#perOptic { display: grid; flex: 1; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(4, 1fr); grid-auto-flow: column; column-gap: 32px }
+#perOptic > div { display: flex; justify-content: space-between; align-items: center; min-height: 35px; gap: 6px }
+dialog { margin: auto; width: min(520px, 92%); background: #1e1f23; border-radius: 14px; color: var(--ink); border: 1px solid #393b42 }
+dialog::backdrop { background: #0009 }
+form { padding: 26px }
+form h3 { margin: 18px 0 4px; color: var(--ink) }
+form p { color: var(--soft); font-size: 14px; line-height: 1.65 }
+form button { margin-top: 20px; border-color: #505158; min-width: 88px }
+
+@media (min-width: 1700px) and (min-height: 1000px) {
+  .shell { max-width: 1080px; width: calc(100% - 80px) }
+  :root { --segment: 42px; font-size: 17px }
+  .settings { padding-block: 32px; gap: 25px }
+  #perOptic dd, .turn td, #basic dd { font-size: 19px }
+  [data-control] > span, button, .segments label span, th, h3, .turn tbody th, dt,
+  .options .segments span, [data-control=mode] .segments span { font-size: 16px }
+  #tabs button { font-size: 17px; min-height: 40px }
+  #alc .settings { padding-block: 32px; gap: 24px }
+  .right { padding-block: 32px 20px }
+  .right h3 { margin-block: 26px 12px }
+  output { font-size: 24px }
+}
+@media (min-width: 821px) and (max-height: 1110px) {
+  .toolbar { margin: 24px 0 16px }
+  footer { padding: 10px 0 }
+  #alc {
+    --row: clamp(41px, calc(9vh - 34px), 58px);
+    --input-height: clamp(32px, calc(var(--row) - 10px), 40px);
+  }
+  #alc .settings { padding-block: 17px; gap: 12px }
+  #alc [data-control] > span { margin-bottom: 6px }
+}
+@media (min-width: 821px) and (max-height: 850px) {
+  :root { --segment: 30px; --row: 43px; --input-height: 33px }
+  #alc { --row: clamp(37px, calc(9vh - 28px), 46px); --input-height: calc(var(--row) - 8px) }
+  header .shell { min-height: 52px }
+  .toolbar { margin: 14px 0 12px }
+  #tabs button { min-height: 30px }
+  .settings, #alc .settings { padding-block: 15px; gap: 10px }
+  .segments { padding: 3px }
+  [data-control] > span, #alc [data-control] > span { margin-bottom: 5px }
+  [data-control=mode] > span { margin: 0 }
+  [data-control=mode] .segments span, .options .segments span { min-height: 28px }
+  #swap { width: 34px; height: 34px; margin-bottom: 2px }
+  .inputs thead th { height: 34px }
+  .right { padding-block: 14px }
+  .right h3 { margin: 10px 0 4px }
+  #basic { margin-bottom: 12px }
+  .turn thead th { height: 32px }
+  .turn tbody tr { height: 33px }
+  footer { padding: 12px 0 }
+}
+@media (min-width: 821px) and (max-height: 750px) {
+  .toolbar { margin: 10px 0 }
+  #alc .settings { padding-block: 10px }
+  #alc .inputs { margin-bottom: 4px }
+  .right { padding-block: 10px }
+  footer { padding: 9px 0 }
+}
+@media (max-width: 960px) {
+  .shell { width: calc(100% - 36px) }
+  #alc { --pad: 17px }
+  .pair { gap: 12px }
+  #perOptic { column-gap: 18px }
+  .options { gap: 8px }
+  .options .segments span { font-size: 13px }
+}
+@media (max-width: 820px) {
+  :root { --pad: 18px; --segment: 36px; --input-height: 36px; --row: 44px }
+  .shell { width: min(100% - 28px, 580px) }
+  h1 { font-size: 16px; gap: 7px }
+  h1 svg { width: 26px }
+  .toolbar { flex-direction: column; align-items: stretch; margin: 12px 0 6px; gap: 5px }
+  #tabs button { flex: 1; padding: 0 5px; font-size: 14px }
+  .actions { justify-content: end }
+  .actions button { font-size: 13px }
+  .pair { grid-template-columns: 1fr; position: relative; gap: 12px }
+  #swap { position: absolute; width: 32px; height: 32px; top: 75px; right: 0; transform: rotate(90deg); border: 0; color: var(--accent) }
+  .settings, #alc .settings { padding-block: 15px; gap: 14px }
+  [data-control=mode] { display: block }
+  [data-control=mode] > span { margin-bottom: 9px }
+  [data-control=mode] .segments { max-width: none }
+  #alc { display: block }
+  .left { border: none }
+  .right { border-top: 1px solid var(--line) }
+  .tools { gap: 2px }
+  .tools button { padding: 0 8px; font-size: 13px }
+  #lang { min-width: 48px }
+  .inputs th:first-child { width: 37% }
+  .inputs tbody th { font-size: 14px }
+  input[type=text] { width: min(88%, 112px) }
+  .turn th:first-child { width: 57% }
+  .turn tbody tr { height: 42px }
+  .right #perOptic, .right [data-text=perOptic] { display: none }
+  .inputs thead th, #basic dt, .turn thead th { font-size: 13px }
+  footer { font-size: 12px }
+}
+@media (max-width: 540px) {
+  :root, #alc { --pad: 13px }
+  h1 { max-width: 174px; font-size: 15px; letter-spacing: -.2px }
+  header .shell { min-height: 62px }
+  #lang svg { display: none }
+  .panel { border-radius: 12px }
+  .segments { gap: 1px; padding: 3px }
+  #swap { top: 72px }
+  .segments label span { min-height: 34px }
+  .options .segments span { min-height: 34px }
+  .turn tbody th { font-size: 13px }
+  #basic { grid-template-columns: 1fr; gap: 0 }
+  #basic > div { display: flex; align-items: center; justify-content: space-between; min-height: 34px }
+  .right h3 { margin: 18px 0 7px }
+  .outside { font-size: 12px }
+}
+@media (max-width: 370px) {
+  .shell { width: calc(100% - 16px) }
+  .options { grid-template-columns: 1fr }
+  #tabs button { font-size: 13px }
+  h1 svg { width: 21px }
+  .tools button { padding-inline: 4px }
+  .inputs tbody th { font-size: 13px }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important }
+}
+</style>
+</head>
+<body>
+  <header>
+    <div class="shell">
+      <h1><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M1 27 13 4h6L7 27zm11 0 8-15 11 15h-7l-3.6-5.3L18 27Z"/></svg>
+        <span>Apex Sensitivity Converter</span>
+      </h1>
+      <div class="tools">
+        <button id="info" data-text="info"></button>
+        <button id="lang">
+          <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8"/><ellipse cx="10" cy="10" rx="3.6" ry="8"/><path d="M2 10h16"/></svg>
+          <span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main class="shell">
+    <div class="toolbar">
+      <div id="tabs" role="tablist">
+        <button role="tab" id="levelsTab" data-tab="levels" aria-controls="levels" data-text="levels"></button>
+        <button role="tab" id="alcTab" data-tab="alc" aria-controls="alc" data-text="alc"></button>
+      </div>
+      <div class="actions">
+        <button data-action="defaults" data-text="defaults"></button>
+        <button data-action="clear" data-text="clear"></button>
+      </div>
+    </div>
+    <section id="levels" role="tabpanel" aria-labelledby="levelsTab" class="panel">
+      <div class="settings">
+        <div class="pair">
+          <div data-control="source"></div>
+          <button data-action="swap" id="swap">
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h17l-4-4m5 12H4l4 4"/></svg>
+          </button>
+          <div data-control="target"></div>
+        </div>
+        <div data-control="mode"></div>
+      </div>
+      <table class="inputs">
+        <thead><tr><th data-text="optic"></th><th data-text="current"></th><th data-text="converted"></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </section>
+    <section id="alc" role="tabpanel" aria-labelledby="alcTab" class="panel" hidden>
+      <div class="left">
+        <div class="settings">
+          <div data-control="lookLevel"></div>
+          <div data-control="adsLevel"></div>
+          <div class="options">
+            <div data-control="curve"></div>
+            <div data-control="deadzone"></div>
+          </div>
+        </div>
+        <table class="inputs">
+          <thead><tr><th data-text="optic"></th><th data-text="current"></th><th data-text="converted"></th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="right">
+        <h2 data-text="suggested"></h2>
+        <h3 data-text="basic"></h3>
+        <dl id="basic"></dl>
+        <table class="turn">
+          <thead><tr><th data-text="turn"></th><th data-text="hipfire"></th><th data-text="ads"></th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <h3 data-text="perOptic"></h3>
+        <dl id="perOptic"></dl>
+      </div>
+    </section>
+    <p id="message" role="status"></p>
+    <footer data-text="footer"></footer>
+  </main>
+  <dialog aria-labelledby="title">
+    <form method="dialog">
+      <h2 id="title" data-text="info"></h2>
+      <div id="notes"></div>
+      <button data-text="close" autofocus></button>
+    </form>
+  </dialog>
+  <script>
+(() => {
+  // src/data.js
+  var SNAPSHOT = Object.freeze({
+    source: "https://www.reddit.com/r/CompetitiveApex/comments/wvr1w8/values_for_standard_sensitivities_from_vpk_files/",
+    date: "2022-08",
+    build: null,
+    evidence: "community-extraction",
+    accelerationCurve: "cfg/aimassist/accelcurve.txt",
+    points: [[0.3, 0.15], [0.6, 0.4], [1, 1]]
+  });
+  function readTable(table, rows) {
+    return Object.freeze(Object.fromEntries(rows.map((row, index) => {
+      const [yaw, pitch, accelMaxYaw, accelMaxPitch, delay, ramp, cutoff] = row;
+      const level = index + 1;
+      return [level, Object.freeze({
+        table,
+        index,
+        level,
+        yaw,
+        pitch,
+        accelMaxYaw,
+        accelMaxPitch,
+        delay,
+        ramp,
+        cutoff,
+        accelerationCurve: SNAPSHOT.accelerationCurve
+      })];
+    })));
+  }
+  var LOOK = readTable("Looksensitivity", [
+    [50, 50, 60, 0, 0.05, 0.5, 20],
+    [80, 50, 150, 120, 0, 0.3, 30],
+    [160, 120, 220, 0, 0, 0.33, 50],
+    [240, 200, 220, 0, 0, 0.3, 55],
+    [380, 240, 0, 0, 0, 0, 60],
+    [450, 300, 0, 0, 0, 0, 60],
+    [500, 500, 0, 0, 0, 0, 60],
+    [500, 500, 0, 0, 0, 0, -1]
+  ]);
+  var ADS = readTable("Looksensitivity_zoomed", [
+    [35, 35, 20, 0, 0.05, 0.5, 20],
+    [60, 50, 35, 35, 0, 0.5, 20],
+    [110, 75, 30, 30, 0.25, 1, 30],
+    [150, 80, 0, 0, 0, 0, 35],
+    [200, 90, 0, 0, 0, 0, 50],
+    [450, 300, 0, 0, 0, 0, -1],
+    [500, 500, 0, 0, 0, 0, -1],
+    [500, 500, 0, 0, 0, 0, -1]
+  ]);
+  var OPTICS = Object.freeze(["1x", "2x", "3x", "4x", "6x", "8x", "10x", "seer"]);
+  var MODES = Object.freeze(["horizontal", "vertical", "balanced"]);
+  var OPTIC = Object.freeze({ min: 0.1, max: 12, step: 0.1, neutral: 1 });
+  var SPEED = Object.freeze({ min: 1, max: 500, step: 1 });
+  var MENU = Object.freeze({
+    version: "preview-1",
+    evidence: "community-starting-points",
+    lookYaw: SPEED,
+    lookPitch: SPEED,
+    adsYaw: SPEED,
+    adsPitch: SPEED,
+    extra: { min: 0, max: 250, step: 1 },
+    percent: { min: 0, max: 100, step: 1 },
+    curves: { linear: 0, classic: 10, steady: null, fineAim: null, highVelocity: null },
+    deadzones: { none: 0, small: null, large: null },
+    outerThreshold: 2
+  });
+  function levelAt(table, level) {
+    if (!Number.isInteger(level) || !Object.hasOwn(table, level)) throw new RangeError("Invalid level");
+    return table[level];
+  }
+
+  // src/engine.js
+  function validateCoefficient(value) {
+    if (value == null || value === "") return { ok: false, error: "blank" };
+    if (!Number.isFinite(value)) return { ok: false, error: "number" };
+    if (value < OPTIC.min || value > OPTIC.max) return { ok: false, error: "range" };
+    return { ok: true };
+  }
+  function roundToSlider(value) {
+    if (!Number.isFinite(value)) throw new TypeError("Invalid number");
+    const ticks = value / OPTIC.step;
+    return Math.round(ticks + 2 * Number.EPSILON * ticks) / (1 / OPTIC.step);
+  }
+  function conversionFactor(sourceLevel, targetLevel, mode = "horizontal") {
+    return ratio(levelAt(ADS, sourceLevel), levelAt(ADS, targetLevel), mode);
+  }
+  function ratio(s, t2, mode) {
+    if (!MODES.includes(mode)) throw new RangeError("Invalid mode");
+    if (mode === "horizontal") return s.yaw / t2.yaw;
+    if (mode === "vertical") return s.pitch / t2.pitch;
+    return 2 / (t2.yaw / s.yaw + t2.pitch / s.pitch);
+  }
+  var delta = (actual, goal) => 100 * (actual / goal - 1);
+  function matchSpeed(value, source, target, mode = "balanced") {
+    const before = { yaw: source.yaw * value, pitch: source.pitch * value };
+    const a = target.yaw / source.yaw;
+    const b = target.pitch / source.pitch;
+    const factor = ratio(source, target, mode);
+    const exact = value * factor;
+    const cost = (k) => Math.max(Math.abs(a * k / value - 1), Math.abs(b * k / value - 1));
+    const ticks = 1 / OPTIC.step;
+    let slider = roundToSlider(exact);
+    if (mode === "balanced") {
+      const lo = Math.floor(exact * ticks) / ticks;
+      const hi = Math.ceil(exact * ticks) / ticks;
+      slider = cost(lo) + 4 * Number.EPSILON < cost(hi) ? lo : hi;
+    }
+    slider = Math.min(OPTIC.max, Math.max(OPTIC.min, slider));
+    const after = { yaw: target.yaw * slider, pitch: target.pitch * slider };
+    return {
+      input: value,
+      factor,
+      exact,
+      slider,
+      before,
+      after,
+      clamped: exact < OPTIC.min - 1e-12 || exact > OPTIC.max + 1e-12,
+      errorPct: { yaw: delta(after.yaw, before.yaw), pitch: delta(after.pitch, before.pitch) },
+      exactErrorPct: { yaw: delta(target.yaw * exact, before.yaw), pitch: delta(target.pitch * exact, before.pitch) },
+      roundingErrorPct: delta(slider, exact)
+    };
+  }
+  function convertCoefficient(value, sourceLevel, targetLevel, mode = "horizontal") {
+    if (!validateCoefficient(value).ok) throw new TypeError("Invalid coefficient");
+    return matchSpeed(value, levelAt(ADS, sourceLevel), levelAt(ADS, targetLevel), mode);
+  }
+  function convertAll(values, sourceLevel, targetLevel, mode = "horizontal") {
+    conversionFactor(sourceLevel, targetLevel, mode);
+    return Object.fromEntries(OPTICS.map((id) => {
+      const check = validateCoefficient(values[id]);
+      if (!check.ok) return [id, check];
+      const result = convertCoefficient(values[id], sourceLevel, targetLevel, mode);
+      return [id, result.clamped ? { ok: false, error: "outside", analysis: result } : { ok: true, ...result }];
+    }));
+  }
+
+  // src/alc.js
+  function allowed(n, { min, max, step }) {
+    return Number.isInteger(n) && n >= min && n <= max && (n - min) % step === 0;
+  }
+  function checkGrid({ min, max, step }) {
+    if (![min, max, step].every(Number.isSafeInteger) || min < 1 || max < min || step < 1 || max > 500) {
+      throw new RangeError("Invalid speed grid");
+    }
+  }
+  function chooseAdsBase(source, entries, yaw = MENU.adsYaw, pitch = MENU.adsPitch) {
+    checkGrid(yaw);
+    checkGrid(pitch);
+    if (entries.some((v) => !validateCoefficient(v).ok)) throw new TypeError("Invalid coefficient");
+    if (allowed(source.yaw, yaw) && allowed(source.pitch, pitch)) {
+      return { yaw: source.yaw, pitch: source.pitch, rescaled: false };
+    }
+    if (!entries.length) return null;
+    let best = null;
+    const eps = 1e-12;
+    for (let y = yaw.min; y <= yaw.max; y += yaw.step) {
+      for (let p = pitch.min; p <= pitch.max; p += pitch.step) {
+        const a = y / source.yaw;
+        const b = p / source.pitch;
+        if (best && Math.abs(a - b) / (a + b) > best.worst + eps) continue;
+        const candidate = { yaw: y, pitch: p };
+        let worst = 0;
+        for (const v of entries) {
+          const { errorPct } = matchSpeed(v, source, candidate);
+          worst = Math.max(worst, Math.abs(errorPct.yaw) / 100, Math.abs(errorPct.pitch) / 100);
+          if (best && worst > best.worst + eps) break;
+        }
+        const change = (a - 1) ** 2 + (b - 1) ** 2;
+        if (!best || worst < best.worst - eps || Math.abs(worst - best.worst) <= eps && change < best.change) {
+          best = { ...candidate, worst, change, rescaled: true };
+        }
+      }
+    }
+    return best;
+  }
+  function setting(map, key) {
+    if (!Object.hasOwn(map, key) || map[key] === null) throw new RangeError("Unsupported setting");
+    return map[key];
+  }
+  function turnSettings(raw, base, yaw, pitch) {
+    const candidate = (v, grid) => allowed(v, grid) ? v : null;
+    const percent2 = (sec) => candidate(Math.round(sec * 100), MENU.percent);
+    return {
+      yaw: candidate(base?.yaw, yaw),
+      pitch: candidate(base?.pitch, pitch),
+      extraYaw: candidate(raw.accelMaxYaw, MENU.extra),
+      extraPitch: candidate(raw.accelMaxPitch, MENU.extra),
+      ramp: percent2(raw.ramp),
+      delay: percent2(raw.delay)
+    };
+  }
+  function convertPresetToALC({
+    lookLevel,
+    adsLevel,
+    curve = "linear",
+    deadzone = "none",
+    coefficients = {}
+  }, { yaw = MENU.adsYaw, pitch = MENU.adsPitch } = {}) {
+    const look = levelAt(LOOK, lookLevel);
+    const source = levelAt(ADS, adsLevel);
+    const basic2 = {
+      deadzone: MENU.deadzones[deadzone],
+      outerThreshold: MENU.outerThreshold,
+      responseCurve: setting(MENU.curves, curve)
+    };
+    if (!Object.hasOwn(MENU.deadzones, deadzone)) throw new RangeError("Unknown deadzone");
+    const values = OPTICS.map((id) => coefficients[id]).filter((v) => v != null && v !== "");
+    const base = chooseAdsBase(source, values, yaw, pitch);
+    const optics2 = OPTICS.map((id) => {
+      const original = coefficients[id];
+      if (!base || original == null || original === "") return { id, slider: null };
+      const result = matchSpeed(original, source, base);
+      return result.clamped ? { id, slider: null, error: "outside", analysis: result } : { id, ...result };
+    });
+    const errors = optics2.flatMap((o) => o.errorPct ? [Math.abs(o.errorPct.yaw), Math.abs(o.errorPct.pitch)] : []);
+    return {
+      base,
+      basic: basic2,
+      optics: optics2,
+      hipfire: turnSettings(look, look, MENU.lookYaw, MENU.lookPitch),
+      ads: turnSettings(source, base, yaw, pitch),
+      maxAbsError: errors.length ? Math.max(...errors) : null
+    };
+  }
+
+  // src/state.js
+  function initialState() {
+    return {
+      tab: "levels",
+      source: 3,
+      target: 2,
+      mode: "horizontal",
+      lookLevel: 3,
+      adsLevel: 3,
+      curve: "linear",
+      deadzone: "none",
+      raw: {}
+    };
+  }
+  function parseInput(raw = "") {
+    const text = raw.trim().normalize("NFKC").replace(",", ".");
+    if (!text) return { error: "blank" };
+    if (!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(text)) return { error: "number" };
+    const value = Number(text);
+    const check = validateCoefficient(value);
+    return check.ok ? { value } : check;
+  }
+  function readInputs(raw) {
+    const coefficients = {};
+    const invalid = [];
+    for (const id of OPTICS) {
+      const parsed = parseInput(raw[id]);
+      if (!parsed.error) coefficients[id] = parsed.value;
+      else if (parsed.error !== "blank") invalid.push(id);
+    }
+    return { coefficients, invalid };
+  }
+  function fillSeries(raw, id, text) {
+    const start = OPTICS.indexOf(id);
+    const parts = text.trim().split(/\s+/);
+    if (start < 0 || parts.length < 2 || start + parts.length > OPTICS.length || parts.some((part) => parseInput(part).error)) return false;
+    parts.forEach((part, index) => {
+      raw[OPTICS[start + index]] = part;
+    });
+    return true;
+  }
+  function edit(state2, action) {
+    switch (action) {
+      case "defaults":
+        state2.raw = Object.fromEntries(OPTICS.map((id) => [id, OPTIC.neutral.toFixed(1)]));
+        break;
+      case "clear":
+        state2.raw = {};
+        break;
+      case "swap":
+        [state2.source, state2.target] = [state2.target, state2.source];
+        break;
+      default:
+        throw new RangeError("Unknown action");
+    }
+  }
+
+  // src/i18n.js
+  var translations = {
+    zh: {
+      info: "计算说明",
+      close: "关闭",
+      language: "切换至英文",
+      tabs: "转换工具",
+      levels: "档位转换",
+      alc: "ALC 转换",
+      defaults: "使用默认 1.0",
+      clear: "全部清空",
+      swap: "互换开镜档位",
+      source: "当前开镜灵敏度",
+      target: "目标开镜灵敏度",
+      mode: "转换模式",
+      horizontal: "水平优先",
+      vertical: "垂直优先",
+      balanced: "横竖折中",
+      optic: "倍镜",
+      current: "当前灵敏度",
+      converted: "转换结果",
+      lookLevel: "腰射灵敏度",
+      adsLevel: "开镜灵敏度",
+      curve: "响应曲线",
+      deadzone: "视角死区",
+      linear: "线性",
+      classic: "经典",
+      none: "无",
+      small: "小",
+      large: "大",
+      suggested: "ALC 建议参数",
+      basic: "基础设置",
+      responseCurve: "响应曲线",
+      outerThreshold: "外部阈值",
+      turn: "转向参数",
+      hipfire: "腰射设置",
+      ads: "开镜设置",
+      perOptic: "各倍镜灵敏度",
+      yaw: "水平速度",
+      pitch: "垂直速度",
+      extraYaw: "转向额外水平速度",
+      extraPitch: "转向额外垂直速度",
+      ramp: "转向加速时间",
+      delay: "转向加速延迟",
+      manual: "需实测",
+      "1x": "1倍镜 / 机瞄",
+      "2x": "2倍镜",
+      "3x": "3倍镜",
+      "4x": "4倍镜",
+      "6x": "6倍镜",
+      "8x": "8倍镜",
+      "10x": "10倍镜",
+      seer: "希尔被动",
+      invalid: "请输入 {range} 之间的数字。",
+      outside: "超出范围",
+      limit: "部分结果超出本工具的倍镜范围（{range}）。",
+      footer: "非官方工具，与 Respawn Entertainment 及 Electronic Arts 无关。",
+      notes: [
+        ["适用设置", "输入高级视角控制中的各倍镜系数。可一次粘贴多个用空格分隔的数值。只用普通数字档位时，可点「使用默认 1.0」。普通独立倍镜档位请逐一按实际开镜档位换算。两套倍镜设置同时开启时，叠加顺序不明。"],
+        ["档位转换", "假设同一倍镜下，基础转速随系数等比变化。水平或垂直优先会保留对应方向的速度，横竖折中会尽量减小两轴中较大的相对误差。结果按 0.1 步进给出，{range} 为本工具的计算范围。"],
+        ["ALC 转换", "参考 2022 年社区提取的游戏参数。线性 0、经典 10、无死区 0% 和外部阈值 2% 是调试起点。小、大死区没有可靠的固定对应值。关闭目标补偿无需改动转速。"],
+        ["使用限制", "当前版本的滑杆边界、额外转速和加速时间映射仍需实测。关闭高级视角控制后，倍镜系数是否保留可能因版本或平台而异。希尔被动沿用同一模型，未单独验证。转换不保证辅瞄或满杆表现一致。"]
+      ]
+    },
+    en: {
+      info: "Methodology",
+      close: "Close",
+      language: "Switch to Chinese",
+      tabs: "Converters",
+      levels: "Sensitivity Converter",
+      alc: "ALC Converter",
+      defaults: "Use default 1.0",
+      clear: "Clear all",
+      swap: "Swap ADS levels",
+      source: "Current ADS Sensitivity",
+      target: "Target ADS Sensitivity",
+      mode: "Mode",
+      horizontal: "Horizontal",
+      vertical: "Vertical",
+      balanced: "Balanced",
+      optic: "Optic",
+      current: "Current",
+      converted: "Converted",
+      lookLevel: "Look Sensitivity",
+      adsLevel: "ADS Sensitivity",
+      curve: "Response Curve",
+      deadzone: "Look Deadzone",
+      linear: "Linear",
+      classic: "Classic",
+      none: "None",
+      small: "Small",
+      large: "Large",
+      suggested: "Suggested ALC settings",
+      basic: "Basic settings",
+      responseCurve: "Response Curve",
+      outerThreshold: "Outer Threshold",
+      turn: "Turning",
+      hipfire: "Hipfire",
+      ads: "ADS",
+      perOptic: "Per Optic ADS Sensitivity",
+      yaw: "Yaw Speed",
+      pitch: "Pitch Speed",
+      extraYaw: "Turning Extra Yaw",
+      extraPitch: "Turning Extra Pitch",
+      ramp: "Turning Ramp-up Time",
+      delay: "Turning Ramp-up Delay",
+      manual: "Test in game",
+      "1x": "1x / Iron Sights",
+      "2x": "2x Optic",
+      "3x": "3x Optic",
+      "4x": "4x Optic",
+      "6x": "6x Optic",
+      "8x": "8x Optic",
+      "10x": "10x Optic",
+      seer: "Seer Passive",
+      invalid: "Enter a number from {range}.",
+      outside: "Out of range",
+      limit: "Some results fall outside the supported range ({range}).",
+      footer: "Unofficial tool. Not affiliated with Respawn Entertainment or Electronic Arts.",
+      notes: [
+        ["Which values to enter", "Use the per-optic multipliers from Advanced Look Controls. Paste space-separated values to fill consecutive rows. For standard settings alone, choose “Use default 1.0”. Convert standard per-optic levels individually at their actual ADS levels. Stacking order is unknown if both sets are enabled."],
+        ["Sensitivity conversion", "For the same optic, we assume base speeds scale with its multiplier. Horizontal or Vertical prioritizes one axis. Balanced minimizes the larger relative error across both axes. The tool uses 0.1 steps within {range}."],
+        ["ALC conversion", "Based on a 2022 community extraction. Linear 0, Classic 10, no deadzone 0% and outer threshold 2% are starting points. Small and Large need calibration. Turning off Target Compensation requires no speed adjustment."],
+        ["Limits", "Current slider bounds, extra speeds and ramp timing need in-game tests. Whether multipliers persist with ALC off may vary by build and platform. Seer Passive uses the same model without separate validation. Aim assist and full-stick behavior may differ."]
+      ]
+    }
+  };
+
+  // src/app.js
+  var $ = (selector) => document.querySelector(selector);
+  var $$ = (selector) => document.querySelectorAll(selector);
+  var state = initialState();
+  var lang = navigator.language.startsWith("zh") ? "zh" : "en";
+  try {
+    const stored = localStorage.getItem("asc-lang");
+    if (stored === "en" || stored === "zh") lang = stored;
+  } catch {
+  }
+  var range = [OPTIC.min, OPTIC.max].map((x) => x.toFixed(1)).join("–");
+  var t = (key) => translations[lang][key].replace("{range}", range);
+  var keys = {
+    source: Object.keys(ADS),
+    target: Object.keys(ADS),
+    mode: MODES,
+    lookLevel: Object.keys(LOOK),
+    adsLevel: Object.keys(ADS),
+    curve: Object.keys(MENU.curves).filter((key) => MENU.curves[key] !== null),
+    deadzone: Object.keys(MENU.deadzones)
+  };
+  var basicKeys = ["deadzone", "outerThreshold", "responseCurve"];
+  var turnKeys = ["yaw", "pitch", "extraYaw", "extraPitch", "ramp", "delay"];
+  var percent = /* @__PURE__ */ new Set(["deadzone", "outerThreshold", "ramp", "delay"]);
+  function element(parent, tag, key) {
+    const el = document.createElement(tag);
+    if (key) el.dataset.text = key;
+    parent.append(el);
+    return el;
+  }
+  for (const field of $$("[data-control]")) {
+    const key = field.dataset.control;
+    const legend = element(field, "span", key);
+    legend.id = key + "Label";
+    const group = element(field, "div");
+    group.className = "segments";
+    group.setAttribute("role", "radiogroup");
+    group.setAttribute("aria-labelledby", legend.id);
+    for (const value of keys[key]) {
+      const label = element(group, "label");
+      const input = element(label, "input");
+      input.type = "radio";
+      input.name = key;
+      input.value = value;
+      const number = typeof state[key] === "number";
+      const span = element(label, "span", number ? null : value);
+      if (number) span.textContent = value;
+      input.addEventListener("change", () => {
+        state[key] = number ? Number(value) : value;
+        calculate();
+      });
+    }
+  }
+  var inputs = [];
+  var results = { levels: {}, alc: {} };
+  for (const table of $$(".inputs")) {
+    const tab = table.closest("section").id;
+    for (const id of OPTICS) {
+      const tr = table.tBodies[0].insertRow();
+      const heading = element(tr, "th");
+      heading.scope = "row";
+      const label = element(heading, "label", id);
+      const input = element(tr.insertCell(), "input");
+      input.type = "text";
+      input.id = tab + "-" + id;
+      input.inputMode = "decimal";
+      input.autocomplete = "off";
+      input.spellcheck = false;
+      input.dataset.optic = id;
+      label.htmlFor = input.id;
+      inputs.push(input);
+      const result = element(tr.insertCell(), "output");
+      results[tab][id] = result;
+      result.setAttribute("for", input.id);
+      input.addEventListener("beforeinput", (event) => {
+        if (event.inputType !== "insertFromPaste" || !event.data || !event.cancelable) return;
+        if (fillSeries(state.raw, id, event.data)) {
+          event.preventDefault();
+          calculate();
+        }
+      });
+      input.addEventListener("input", () => {
+        state.raw[id] = input.value;
+        calculate();
+      });
+    }
+  }
+  var settings = {};
+  for (const key of turnKeys) {
+    const row = $(".turn tbody").insertRow();
+    element(row, "th", key).scope = "row";
+    settings[key] = [row.insertCell(), row.insertCell()];
+  }
+  function list(container, entries) {
+    return Object.fromEntries(entries.map((key) => {
+      const pair = element(container, "div");
+      element(pair, "dt", key);
+      return [key, element(pair, "dd")];
+    }));
+  }
+  var basic = list($("#basic"), basicKeys);
+  var optics = list($("#perOptic"), OPTICS);
+  function displayResult(el, value) {
+    const outside = value.error === "outside";
+    el.className = outside ? "outside" : value.slider == null ? "empty" : "";
+    el.textContent = outside ? t("outside") : value.slider?.toFixed(1) ?? "—";
+  }
+  function displaySetting(cell, key, value) {
+    cell.textContent = value == null ? t("manual") : value + (percent.has(key) ? "%" : "");
+    cell.classList.toggle("manual", value == null);
+  }
+  function calculate() {
+    const { coefficients, invalid } = readInputs(state.raw);
+    for (const input of inputs) {
+      const id = input.dataset.optic;
+      const raw = state.raw[id] ?? "";
+      if (input.value !== raw) input.value = raw;
+      if (invalid.includes(id)) {
+        input.setAttribute("aria-invalid", "true");
+        input.setAttribute("aria-describedby", "message");
+      } else {
+        input.removeAttribute("aria-invalid");
+        input.removeAttribute("aria-describedby");
+      }
+    }
+    let outside;
+    if (state.tab === "levels") {
+      const batch = convertAll(coefficients, state.source, state.target, state.mode);
+      for (const id of OPTICS) displayResult(results.levels[id], batch[id]);
+      outside = Object.values(batch).some((row) => row.error === "outside");
+    } else {
+      const alc = convertPresetToALC({ ...state, coefficients });
+      for (const key of basicKeys) displaySetting(basic[key], key, alc.basic[key]);
+      for (const key of turnKeys) {
+        displaySetting(settings[key][0], key, alc.hipfire[key]);
+        displaySetting(settings[key][1], key, alc.ads[key]);
+      }
+      for (const entry of alc.optics) {
+        displayResult(optics[entry.id], entry);
+        displayResult(results.alc[entry.id], entry);
+      }
+      outside = alc.optics.some((row) => row.error === "outside");
+    }
+    $("#message").textContent = [invalid.length && t("invalid"), outside && t("limit")].filter(Boolean).join(" ");
+  }
+  function render() {
+    for (const input of $$("input[type=radio]")) input.checked = String(state[input.name]) === input.value;
+    for (const tab of $$("[role=tab]")) {
+      const selected = tab.dataset.tab === state.tab;
+      tab.setAttribute("aria-selected", String(selected));
+      tab.tabIndex = selected ? 0 : -1;
+      document.getElementById(tab.dataset.tab).hidden = !selected;
+    }
+    calculate();
+  }
+  function localize() {
+    document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+    for (const label of $$("[data-text]")) label.textContent = t(label.dataset.text);
+    $("#lang span").textContent = lang === "zh" ? "EN" : "中文";
+    $("#lang").setAttribute("aria-label", t("language"));
+    $("#tabs").setAttribute("aria-label", t("tabs"));
+    $("#swap").setAttribute("aria-label", t("swap"));
+    $("#notes").replaceChildren();
+    for (const [title, body] of translations[lang].notes) {
+      element($("#notes"), "h3").textContent = title;
+      element($("#notes"), "p").textContent = body.replace("{range}", range);
+    }
+    render();
+  }
+  for (const tab of $$("[role=tab]")) {
+    tab.addEventListener("click", () => {
+      state.tab = tab.dataset.tab;
+      render();
+    });
+  }
+  $("#tabs").addEventListener("keydown", (event) => {
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+    event.preventDefault();
+    const first = event.key === "Home" || event.key !== "End" && state.tab === "alc";
+    const tab = first ? $("#levelsTab") : $("#alcTab");
+    tab.focus();
+    tab.click();
+  });
+  for (const button of $$("[data-action]")) {
+    button.addEventListener("click", () => {
+      edit(state, button.dataset.action);
+      render();
+    });
+  }
+  $("#lang").addEventListener("click", () => {
+    lang = lang === "zh" ? "en" : "zh";
+    try {
+      localStorage.setItem("asc-lang", lang);
+    } catch {
+    }
+    localize();
+  });
+  $("#info").addEventListener("click", () => $("dialog").showModal());
+  $("dialog").addEventListener("click", (e) => {
+    if (e.target === $("dialog")) e.target.close();
+  });
+  localize();
+})();
+</script>
+</body>
+</html>

@@ -1,82 +1,38 @@
 # Apex Sensitivity Converter
 
-Convert Apex Legends controller sensitivity between preset levels (4-1 …
-4-4) and into ALC settings — batch per-optic coefficients, based on the
-actual preset parameters from game-file (VPK) data, not the level numbers.
-English / 中文. Unofficial fan tool, not affiliated with Respawn or EA.
+面向 Apex Legends 手柄玩家的离线灵敏度转换器。中文 / English。当前为私有预览版。非官方项目，与 Respawn Entertainment 及 Electronic Arts 无关。
 
-> Status: private development build, pending owner acceptance. Not yet
-> publicly released.
+**[单文件体验版](standalone/Apex-Sensitivity-Converter-Preview.html)** · [界面对照](docs/COMPARISON.md) · [计算方法](docs/METHODOLOGY.md) · [资料来源](docs/SOURCES.md)
 
-## Features
+下载原始 HTML 文件后双击即可使用。浏览器只需支持现代 JavaScript 与原生对话框。本工具不会读写游戏、主动联网、收集数据或保存倍镜数字。仅尝试在本地记住语言选择。
 
-- **Sensitivity Converter （档位转换）** — current/target preset, Horizontal /
-  Vertical / Balanced modes, 8 per-optic inputs (1x–10x, Seer Passive),
-  instant results at the in-game 0.1 step, swap, copy, clear all.
-- **ALC Converter (ALC 转换）** — independent page: preset, response curve,
-  deadzone and per-optic inputs → grouped suggested ALC settings in
-  in-game menu order, copy-ready.
-- Blank defaults, partial input supported, no account, no tracking,
-  fully offline-capable.
-- Web version (GitHub Pages, manual deploy) and Windows EXE (Tauri,
-  installer + portable) share one codebase and one calculation engine.
+## 使用
 
-## Tech stack
+- **档位转换**。选择当前与目标开镜灵敏度（1–8），按水平优先、垂直优先或横竖折中计算。交换只交换档位。
+- **ALC 转换**。独立选择腰射、开镜（8×8）、线性或经典及视角死区。右侧先填基础设置，再按列从上到下填腰射与开镜。小、大死区需在自己的手柄上校准。
+- 两页共享输入，档位各自保留。任选一行输入，或从某行粘贴空格分隔的多个系数。Tab 切换输入，方向键切换分组。空白没有系数。使用默认 1.0 会覆盖全部八行，全部清空也作用于两页。
+- 输入的是高级视角控制中的各倍镜系数。只用数字档位时可以主动填 1.0。普通独立倍镜使用不同档位时按镜分别选择实际 ADS 档。关闭完整 ALC 后是否保留倍率应先在自己的平台确认。
+- 结果只拟合同镜基础速度。预览采用 2022 年社区表，按 0.1 步进输出，计算范围 0.1–12.0。游戏真实端点、额外转速与时间映射、希尔被动和满杆表现仍需实测。不会根据辅助瞄准开关增减灵敏度。
 
-Vanilla HTML/CSS/JS (ES modules), zero runtime dependencies. Pure-math
-engines in `src/engine.js` and `src/alc.js`, UI in `src/app.js`.
-Tauri 2 shell in `src-tauri/` for the Windows EXE. Tests use Node's
-built-in test runner.
+![档位转换](docs/screenshots/levels-zh-1440.png)
 
-## Project structure
+## 开发与验证
 
-```
-index.html            entry page
-src/engine.js         preset→preset engine + parameter table
-src/alc.js            preset→ALC engine
-src/app.js            UI + i18n
-src/styles.css        styles
-tests/                automated tests
-scripts/build-dist.mjs  frontend build to dist/
-src-tauri/            Tauri Windows app
-standalone/           single-file HTML build
-docs/                 RESEARCH / METHODOLOGY / SOURCES
-HANDOVER.md           developer handover notes
-AGENTS.md             contributor/agent guide
-```
+使用 Node.js 24 与 npm。网页没有运行时依赖。构建使用 esbuild，浏览器验收使用 Playwright Core 和已安装的 Chrome 或 Edge。Tauri CLI 用于桌面脚手架。
 
-## Run locally
+~~~sh
+npm ci
+npm run dev
+npm test
+npm run build
+npm run test:browser
+~~~
 
-```bash
-npm run dev        # http://localhost:8123
-```
+- 开发地址为 http://localhost:8123，仅监听本机回环地址。只提供页面、样式和模块。可直接运行 node scripts/dev.mjs。
+- npm test 不依赖打包器。npm run build 从同一份源码生成字节相同的 dist/index.html 和 standalone/Apex-Sensitivity-Converter-Preview.html。仅 dist 用于未来静态托管及 Tauri。
+- 浏览器验收默认使用 Chrome，在 PowerShell 中可用 `$env:BROWSER_CHANNEL='msedge'` 选择 Edge。截图写入 .work/screens。演示数据只由测试脚本输入。
+- Windows 的 Tauri 2 配置位于 src-tauri。需要 Rust、MSVC、Windows SDK、WebView2 与 npm。未实际验证安装包和独立 EXE，未开启 Pages 或创建 Release。
 
-Or open `standalone/Apex-Sensitivity-Converter.html` directly in a browser.
+## 文档
 
-## Test
-
-```bash
-npm test           # node --test, 18 tests
-```
-
-## Build
-
-```bash
-npm run build      # dist/ for GitHub Pages / Tauri frontend
-npm install
-npm run tauri build   # Windows EXE (requires Rust toolchain)
-```
-
-GitHub Actions: `pages.yml` is manual-dispatch only; `release.yml` builds
-the Windows installer + portable EXE on manual dispatch or `v*` tags.
-
-## Documentation
-
-- [HANDOVER.md](HANDOVER.md) — project state, decisions, open items
-- [docs/METHODOLOGY.md](docs/METHODOLOGY.md) — conversion math, evidence levels
-- [docs/SOURCES.md](docs/SOURCES.md) — sources graded fact / theory / model
-- [docs/RESEARCH.md](docs/RESEARCH.md) — original research notes
-
-## License
-
-MIT
+[交接和验收](HANDOVER.md) · [研究记录](docs/RESEARCH.md) · [靶场验证](docs/RANGE-TEST.md) · [空白记录表](docs/range-template.csv) · [MIT](LICENSE)

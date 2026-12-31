@@ -1,146 +1,40 @@
-# Handover — Apex Sensitivity Converter
+# 开发交接与验收
 
-Written 2026-12-31 by Muse (previous developer agent) for the next
-developer (OpenAI Codex). The owner is Jade (GitHub: RainyEstate). This
-repository is **private**; do not make it public, enable GitHub Pages,
-publish a Release, or build/distribute a formal EXE without Jade's explicit
-approval.
+2026-12-31。工作分支 codex/development，从 RainyEstate/apex-sensitivity-converter 的 main 交接提交 9304712 创建。仓库保持私有。禁止未经所有者明确授权合并、公开、启用 Pages、建立发布标签或发布软件。开发分支本身不触发部署。
 
-## Original request and goal
+## 交接版复查
 
-Jade plays Apex Legends on controller with a "4-1" preset plus custom
-per-optic ADS coefficients (the community "41/42 bug" setup: low base ADS
-level for stronger aim-assist behaviour, coefficients raise the actual turn
-speed). He asked how to convert his coefficients to 4-2, found no complete
-existing tool (see docs/SOURCES.md), and commissioned a polished, accurate,
-shareable converter. Later he added a Preset→ALC converter so he can
-reproduce his preset in ALC and practise with Target Compensation off.
-Distribution plan (not yet approved for release): GitHub Pages web version +
-Tauri Windows EXE (installer + portable) from the same codebase.
+- 原生 ES Modules、纯函数、空白输入和轻量 Tauri 外壳值得保留。旧版 npm ci、npm test（18/18）、静态构建均在本机通过。原启动命令因没有可用的 python3 失败。已替换为仅监听 127.0.0.1 的 Node 静态服务器，localhost:8123 实测返回 200。
+- 旧版模型只覆盖腰射 4 和开镜 1–4，以未确认的 60 为硬下限，搜索只检查水平、上限写死 300，额外速度跟随缩放。几何平均符合对数对称，但不保证刻度上最小的最坏相对误差。交接中的 67 属于特定约束和输入，最大误差说明也偏低。
+- 旧输入 parseFloat 会接受数字前缀。每次重绘会把已输入的小数显示成一位，交换会用取整结果覆盖输入。原界面有重复说明入口、中文下的英文镜名与复制逻辑。旧代码会反复重建控件，可能丢焦点，未据此断言存在内存泄漏。
+- 旧单文件靠手动拼接，构建不会更新它。新脚本将同一页面输出到 dist 和 standalone。旧版保留在交接提交中。
 
-## User scenario (the product principle)
+## 代码入口
 
-A player opens the tool to do exactly one thing:
-**pick current sensitivity → type per-optic values → get converted values →
-type them into the game.** Players do not need to learn the underlying math.
-Core principle, in Jade's words: as few operations as possible, as clear
-results as possible. A first-time Apex player should know within seconds
-what to fill in, where the result is, and what to set in game.
+| 文件 | 责任 |
+|---|---|
+| src/data.js | 历史原表、索引、预览菜单约束与来源 |
+| src/engine.js | 基础速度匹配、离散优化、超界分析和参数差异 |
+| src/alc.js | 菜单候选、两轴约束搜索、每镜及最坏误差 |
+| src/state.js | 空白初值、精度保留、批量输入和操作 |
+| src/app.js、src/i18n.js | 一次挂载、原生单选、键盘控制、对话框和翻译 |
+| scripts/dev.mjs、scripts/build-dist.mjs | 本机开发和单文件构建 |
+| scripts/check-browser.mjs、tests | 浏览器回归与独立数学测试 |
 
-## What is implemented
+## 本轮实际验证
 
-- **Sensitivity Converter （档位转换）**: current/target preset 4-1…4-4,
-  three modes (Horizontal / Vertical / Balanced), 8 per-optic inputs
-  (1x/Iron, 2x, 3x, 4x, 6x, 8x, 10x, Seer Passive), instant calculation,
-  3-column table (Optic | Current | Converted), swap button (carries
-  converted values over), copy results, clear all.
-- **ALC Converter (ALC 转换）**: fully independent page — current preset,
-  response curve (Linear/Classic), look deadzone (None/Small), its own 8
-  per-optic inputs, grouped result ("Suggested ALC settings" / ALC 建议参数：
-  Basic / Hipfire / ADS / Per-optic), copy, clear all, "Use default 1.0"
-  button. The two pages share typed values but both are independently
-  editable.
-- Blank defaults everywhere. No pre-filled or placeholder values (an early
-  build pre-filled Jade's personal coefficients; he rejected that — never
-  reintroduce personal defaults). Partial input is supported; blank shows
-  "—" and is excluded from calculation and from copied output.
-- EN / 中文 UI toggle (localStorage + browser-language default). Chinese
-  labels use Chinese parameter names, no mixed EN/ZH parameter names.
-- Methodology section (collapsed, bottom of page) with formulas, preset
-  table and sources. All technical explanation lives there and in docs/,
-  never on the main converter pages.
-- Pure-math engines: `src/engine.js` (preset→preset), `src/alc.js`
-  (preset→ALC). UI in `src/app.js`, styles `src/styles.css`, entry
-  `index.html`. No framework, no backend, no runtime dependencies.
-- Tauri 2 scaffold in `src-tauri/` (window 980×880, icons generated,
-  NSIS current-user installer config) sharing the same frontend via
-  `dist/` build (`scripts/build-dist.mjs`). **Never compiled yet** — the
-  previous environment had no Rust toolchain. First build must happen via
-  GitHub Actions (`release.yml`, manual/tag only) or a local Rust setup.
-- GitHub Actions: `pages.yml` (manual dispatch only — automatic publishing
-  deliberately disabled), `release.yml` (manual dispatch or `v*` tag;
-  builds installer + portable EXE, attaches to Release on tag).
-- `standalone/Apex-Sensitivity-Converter.html`: single-file build of the
-  current UI (regenerate by inlining CSS/JS; there is no build script for
-  it yet — it was generated ad hoc, consider adding one).
-- 18 automated tests (`tests/engine.test.js`, `tests/alc.test.js`),
-  `node --test`, all passing at handover.
+- Node 24.22.3，项目目录内临时使用 npm 11.6.2。锁文件全新安装、npm test（26/26）和构建通过。无框架、无业务后端。所有组合测试针对模型，不代表游戏实测。
+- 用独立表验证 16 行、64 个 ALC 组合和全网格最优性。另以小网格穷举速度和倍率，复查下限 60 的反事实情景。详见[方法](docs/METHODOLOGY.md)。
+- Playwright 实际驱动 Chrome 与 Edge。每个浏览器测试 2560×1440、1920×1080、1440×900、1280×720、390×844、980×880、1024×576（1.25）、853×600（1.5）、420×640、320×640，并在断网环境以 file 协议打开 1440×900 与 390×844 单文件。手机为触控视口模拟，缩放为浏览器设备像素比模拟。没有实物手机或双屏游戏联测。
+- 两个语言、首开空白、部分与全部输入、删除、无效值、小数光标、交换、三模式、页面共享、默认、清空、快捷键、对话框、横向溢出和对齐通过。批量插入额外使用合成 beforeinput 事件，未读写系统剪贴板。浏览器首次直接打开开发地址时检测到本机安全软件附加脚本。回归脚本通过 Node 取得开发服务器原文并与本地入口核对后，向浏览器提供这些确切字节。模块仍走本机 HTTP。最终两浏览器未检测到控制台错误和额外请求。离线文件直接载入，无路由替换。
+- [界面对照](docs/COMPARISON.md)。首轮 1440×900 ALC 页面末行超出视口，已按高度调整。手机端将系数直接排在输入右侧，避免滚动查两张表。
 
-## Not yet done / open items
+## 工程与发布边界
 
-1. **Owner acceptance pending.** Jade reviewed the simplified UI build but
-   has not approved release. Do not publish anything until he says so.
-2. Tauri EXE never compiled or tested. Verify `npm run tauri build` on
-   Windows (or via Actions workflow_dispatch) before promising downloads.
-   Unsigned EXE will trigger SmartScreen; README should explain.
-3. ALC parameter verification gaps (see docs/METHODOLOGY.md and
-   docs/SOURCES.md): ramp seconds→percent mapping, Extra scaling by
-   per-optic coefficient, claimed ALC ADS Yaw slider minimum (60),
-   Small deadzone ≈3%, Classic curve = 10 (minority says 8), Outer
-   Threshold 2% convention. These were removed from the UI as labels at
-   Jade's request, but the underlying uncertainty remains — verify against
-   the actual game where possible; do not present ALC output as 100%
-   equivalent (hence "Suggested ALC settings").
-4. Steady / Fine Aim / High Velocity curves and Large deadzone have no
-   reliable ALC equivalents and are intentionally not offered.
-5. Hipfire levels other than 4 and ADS levels 5–8: full parameter rows
-   unverified (source table was an image), intentionally not implemented.
-   Do not fill with approximated values from other converter sites.
-6. No single-file build script; no favicon file (inline SVG data URI);
-   no analytics (by design — no personal data collection).
-7. Copy-to-clipboard verified by code path only, not in a real browser
-   with clipboard permissions.
+Tauri CLI 2.13.1 能读取配置，已用本地 CLI 自带 JSON Schema 检查配置结构。WebView2 可用，未检测到 Rust、Cargo 或 MSVC 与 SDK 组合。本轮没有编译或分发 EXE。不承诺便携包在无 WebView2 环境可用。正式构建前应再评估桌面内容安全策略、安装、签名、卸载与缩放。
 
-## Known bugs / limitations
+两个工作流已解析 YAML 并检查触发器和命令，未在线执行。Pages 仍仅手动，增加锁文件安装和测试。Windows 工作流手动或 v* 标签构建，只有推送对应标签才可能发布。没有启动 Actions。未来公开前再次确认站点权限和发布方式。
 
-- Coefficient upper bound: in-game range not fully verified (observed
-  0.4–12.0). Engine warns above 12.0 in validation API but UI accepts any
-  positive number; slider result clamps at minimum 0.1.
-- Whether per-optic coefficients also scale Extra Yaw/Pitch is unverified;
-  peak outer-stick speed equivalence is therefore approximate.
-- Preset parameters are from a 2022 VPK extraction; no evidence of later
-  changes, but not re-verified against current game files.
-- `Target Angle Vel Cutoff` → aim-assist "C" threshold is a player theory,
-  not official. It is documented, not used in calculations.
+## 需要的下一批证据
 
-## UI / interaction decisions (owner-mandated, do not regress)
-
-- Names: 档位转换 / ALC 转换； Sensitivity Converter / ALC Converter.
-  Avoid "preset/预设" wording in player-facing UI.
-- Main pages: no technical explanations, no error percentages, no
-  exact (pre-rounding) values, no status badges, no tips boxes, no
-  tooltips carrying research content. Results show only the value the
-  player can actually set in game (0.1 step), large and tabular.
-- Dark, restrained, Linear/Apple/Vercel-like. Red (#e5483c) only for the
-  primary button and necessary selected-state emphasis. No gradients,
-  glassmorphism, glow, emoji, decorative icons, marketing copy.
-- Desktop ALC page is two-column (inputs left, results right); mobile
-  single column. Minimise scrolling and information density.
-- Calculation logic and UI presentation are strictly separated: removing
-  explanations from the UI must never remove formulas, precision/error
-  analysis, sources, or tests from code and docs.
-
-## Solutions already tried
-
-- Dividing coefficients by 2 for 4-1→4-2 (Jade's first guess): wrong —
-  preset levels are not linear multiples (yaw 35→60 is ×1.71). Engine
-  uses base-speed ratios; a regression test guards this.
-- SensCalc/Keymap ALC tables: rejected as data sources (self-built models
-  contradicting VPK values; see docs/SOURCES.md).
-- Community "equivalent ALC" tables that zero ADS Extra/Ramp: rejected —
-  they match base speed only, not peak speed. We keep VPK Extra values and
-  map ramp seconds→percent as an explicitly experimental assumption.
-- Electron for EXE: rejected (size). Tauri chosen; same codebase for web
-  and EXE, no dual maintenance.
-- Pre-filled example coefficients + "load example" button: implemented,
-  then removed at owner's request (personal data in a public tool).
-
-## Suggested next steps (in order)
-
-1. Get Jade's acceptance of the current UI; iterate only on his feedback.
-2. Verify Tauri build via Actions workflow_dispatch (private artifacts).
-3. In-game verification of ALC slider minimums and ramp % mapping if Jade
-   can test; update docs/METHODOLOGY.md evidence levels accordingly.
-4. Add a script to regenerate `standalone/` single-file HTML.
-5. Only after explicit approval: make repo public, enable Pages, tag a
-   release for EXE builds.
+优先记录正式服两轴滑杆最小值、最大值、步进和退出重进结果。接着测 ALC 倍镜保留、与普通各镜叠加及 Extra 作用，最后校准小/大死区、响应曲线、满杆和希尔。不同平台与构建分开。没有实际运行 Apex。用[靶场方案](docs/RANGE-TEST.md)和[原始记录模板](docs/range-template.csv)收集数据，先补独立用例再改数据模块。

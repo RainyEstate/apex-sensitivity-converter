@@ -20,12 +20,15 @@ owner, Jade (GitHub: RainyEstate). Read `HANDOVER.md` first, then
 
 ```
 index.html                  entry page (both tools, Methodology section)
-src/engine.js               preset→preset math + preset parameter table
+src/data.js                 raw historical tables and menu constraints
+src/engine.js               preset→preset math and error analysis
 src/alc.js                  preset→ALC math
-src/app.js                  UI rendering, i18n (EN/ZH), events
+src/app.js                  UI rendering and events
+src/state.js, src/i18n.js   input state and EN/ZH labels
 src/styles.css              all styles
 tests/                      node --test suites (engine + alc)
-scripts/build-dist.mjs      copies frontend to dist/ (Pages + Tauri)
+scripts/build-dist.mjs      bundles dist/ and standalone/ from one source
+scripts/check-browser.mjs   Playwright UI and offline tests
 src-tauri/                  Tauri 2 shell (same frontend, offline EXE)
 standalone/                 single-file HTML build of current UI
 docs/RESEARCH.md            original research notes
@@ -38,13 +41,14 @@ HANDOVER.md                 state, decisions, open items
 
 ```bash
 npm run dev     # local server http://localhost:8123 (ES modules need HTTP)
-npm test        # 18 tests, node --test, no dependencies needed
-npm run build   # build dist/
-npm install && npm run tauri build   # Windows EXE (needs Rust; unverified)
+npm test        # node --test, no dependencies needed
+npm run build   # build dist/ and standalone/ after npm ci
+npm run test:browser  # run UI checks with Chrome or Edge
+npm ci && npm run tauri build   # Windows EXE (needs Rust; unverified)
 ```
 
-The web app has zero runtime dependencies; `@tauri-apps/cli` is the only
-devDependency. `package-lock.json` is committed.
+The web app has zero runtime dependencies. Development tools are Tauri CLI,
+esbuild and Playwright Core. Keep package-lock.json committed.
 
 ## Principles
 
@@ -58,7 +62,7 @@ devDependency. `package-lock.json` is committed.
   for primary action/selected emphasis; tabular numbers; no gradients,
   glassmorphism, glow, emoji, marketing copy. Desktop ALC two-column,
   mobile single column.
-- Partial input must keep working: blank = "—", excluded from calc/copy.
+- Partial input must keep working: blank = "—", excluded from calculation.
 - EN and ZH must stay at parity; Chinese parameter names fully Chinese.
 - Every engine change needs tests; run `npm test` before committing.
 - Verify UI changes in a real browser (desktop + 390px mobile), check
