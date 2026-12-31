@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Apex Sensitivity Converter — Controller Per-Optic ADS</title>
+<meta name="description" content="Convert Apex Legends controller per-optic ADS sensitivity coefficients between preset levels (4-1, 4-2, 4-3, 4-4) using VPK preset data.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23131416'/%3E%3Cpath d='M9 23 16 8l7 15h-4.4L16 16.6 13.4 23z' fill='%23e5483c'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="src/styles.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="#">
+      <svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#1b1d20"/><path d="M9 23 16 8l7 15h-4.4L16 16.6 13.4 23z" fill="#e5483c"/></svg>
+      <span>Apex Sensitivity Converter</span>
+    </a>
+    <nav class="header-nav">
+      <a href="#converter" data-i18n="navConverter">Converter</a>
+      <a href="#methodology" data-i18n="navMethodology">Methodology</a>
+      <a href="https://github.com/RainyEstate/apex-sensitivity-converter" target="_blank" rel="noopener">GitHub</a>
+      <button id="langToggle" class="ghost-btn" type="button">中文</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <h1 data-i18n="title">Controller Sensitivity Converter</h1>
+    <p class="subtitle" data-i18n="subtitle">Convert per-optic ADS coefficients between Apex Legends preset levels — based on the actual preset parameters, not the level numbers. 1 → 2 is not “divide by two”.</p>
+  </section>
+
+  <section id="converter" class="card">
+    <div class="preset-row">
+      <div class="field">
+        <label data-i18n="source">Source preset</label>
+        <div class="segmented" id="sourceSeg" role="tablist"></div>
+      </div>
+      <button id="swapBtn" class="swap-btn" type="button" aria-label="Swap source and target" title="Swap">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M5 2v9M2.5 8.5 5 11l2.5-2.5M11 14V5M8.5 7.5 11 5l2.5 2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="field">
+        <label data-i18n="target">Target preset</label>
+        <div class="segmented" id="targetSeg" role="tablist"></div>
+      </div>
+    </div>
+
+    <div class="field mode-field">
+      <label data-i18n="mode">Conversion mode</label>
+      <div class="segmented segmented-wide" id="modeSeg" role="tablist"></div>
+      <p class="mode-note" id="modeNote"></p>
+    </div>
+
+    <div class="table-wrap">
+      <table class="optic-table">
+        <thead>
+          <tr>
+            <th data-i18n="colOptic">Optic</th>
+            <th data-i18n="colCurrent">Current</th>
+            <th data-i18n="colConverted">Converted</th>
+            <th class="hide-sm" data-i18n="colYaw">Effective yaw</th>
+            <th class="hide-sm" data-i18n="colPitch">Effective pitch</th>
+          </tr>
+        </thead>
+        <tbody id="opticBody"></tbody>
+      </table>
+    </div>
+
+    <div class="actions">
+      <button id="copyBtn" class="primary-btn" type="button" data-i18n="copy">Copy results</button>
+      <button id="exampleBtn" class="ghost-btn" type="button" data-i18n="example">Load 4-1 example</button>
+      <button id="resetBtn" class="ghost-btn" type="button" data-i18n="reset">Reset to 1.0</button>
+      <span id="copyFeedback" class="copy-feedback" role="status"></span>
+    </div>
+
+    <div class="notice" id="diffNotice"></div>
+  </section>
+
+  <section id="methodology" class="card">
+    <details>
+      <summary data-i18n="advanced">Advanced details &amp; methodology</summary>
+      <div class="details-body" id="detailsBody"></div>
+    </details>
+  </section>
+</main>
+
+<footer class="wrap site-footer">
+  <p data-i18n="footerData">Preset data: community VPK extraction (2022). No later change to preset yaw/pitch values has been documented.</p>
+  <p data-i18n="footerDisclaimer">Unofficial fan tool. Not affiliated with Respawn Entertainment or Electronic Arts. Apex Legends is a trademark of Electronic Arts.</p>
+</footer>
+
+<script type="module" src="src/app.js"></script>
+</body>
+</html>
