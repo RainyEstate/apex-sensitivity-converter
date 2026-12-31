@@ -1,44 +1,90 @@
 # Apex Sensitivity Converter
 
-Web-based Controller Sensitivity Utility
+**[Use it online →](https://rainyestate.github.io/apex-sensitivity-converter/)**
 
-面向 Apex Legends 手柄玩家的离线灵敏度转换器。中文 / English。当前为私有预览版。非官方项目，与 Respawn Entertainment 及 Electronic Arts 无关。
+A lightweight, open-source Apex Legends controller sensitivity converter
+with per-optic conversion, ALC settings and shareable sensitivity cards.
+Free, no install, no sign-up, no backend — everything runs in your browser.
+English / [简体中文](README.zh-CN.md).
 
-**[单文件体验版](standalone/Apex-Sensitivity-Converter-Preview.html)** · [界面对照](docs/COMPARISON.md) · [计算方法](docs/METHODOLOGY.md) · [资料来源](docs/SOURCES.md)
+![Sensitivity converter](docs/screenshots/levels-en-1280.png)
 
-下载原始 HTML 文件后双击即可使用。浏览器只需支持现代 JavaScript 与原生对话框。本工具不会读写游戏、主动联网、收集数据或保存倍镜数字。仅尝试在本地记住语言选择。
+## Features
 
-## 使用
+- **Level conversion** — convert per-optic ADS coefficients between all
+  in-game sensitivity levels (1–8), with hipfire and ADS selected
+  independently.
+- **ALC conversion** — generate a full Advanced Look Controls parameter set
+  from your current preset, in in-game menu order.
+- **Three modes** — preserve horizontal speed, preserve vertical speed, or
+  a balanced compromise (both axes cannot always be preserved at once).
+- **All optics** — 1x/Iron, 2x, 3x, 4x, 6x, 8x, 10x and Seer Passive,
+  converted in one batch; fill in only the optics you use.
+- **Shareable sensitivity cards** — export your current setup, the
+  converted setup, a before/after comparison, or full ALC parameters as a
+  PNG image, generated locally in the browser.
+- **English / 简体中文**, desktop and mobile layouts, works offline after
+  load. No tracking, no data collection.
 
-- **档位转换**。选择当前与目标开镜灵敏度（1–8），按水平优先、垂直优先或横竖折中计算。交换只交换档位。
-- **ALC 转换**。独立选择腰射、开镜（8×8）、线性或经典及视角死区。右侧先填基础设置，再按列从上到下填腰射与开镜。小、大死区需在自己的手柄上校准。
-- 两页共享输入，档位各自保留。任选一行输入，或从某行粘贴空格分隔的多个系数。Tab 切换输入，方向键切换分组。空白没有系数。使用默认 1.0 会覆盖全部八行，全部清空也作用于两页。
-- 输入的是高级视角控制中的各倍镜系数。只用数字档位时可以主动填 1.0。普通独立倍镜使用不同档位时按镜分别选择实际 ADS 档。关闭完整 ALC 后是否保留倍率应先在自己的平台确认。
-- 结果只拟合同镜基础速度。预览采用 2022 年社区表，按 0.1 步进输出，计算范围 0.1–12.0。游戏真实端点、额外转速与时间映射、希尔被动和满杆表现仍需实测。不会根据辅助瞄准开关增减灵敏度。
+![ALC converter](docs/screenshots/alc-en-1280.png)
 
-## 生成图片 / Generate Image
+## How to use
 
-- 档位页至少填写一个系数，点「生成图片」后选择腰射、响应曲线和视角死区。默认备份当前配置，也可以切换到转换后配置或转换对比。补充字段仅在本页暂存，不参与换算。
-- ALC 页直接使用当前选项，支持原始数字档位和完整 ALC 参数。未填倍镜显示「—」，小、大死区的数值需实测。非法输入请先更正。
-- 普通及对比图为 1080 × 1350，完整 ALC 为 1080 × 1920。预览和下载共用同一份本地 PNG，单文件断网可用。手机可尝试长按保存。仅在浏览器支持文件分享时显示分享按钮，由用户选择接收方。
+1. Open the [online tool](https://rainyestate.github.io/apex-sensitivity-converter/).
+2. Pick your current and target sensitivity levels.
+3. Type your per-optic coefficients (from Advanced Look Controls →
+   Custom ADS Controls). Results update instantly at the in-game 0.1 step.
+4. Copy the results or generate a sensitivity card, then enter the values
+   in game.
 
-## 开发与验证
+For ALC, switch to the ALC tab, choose hipfire/ADS levels, response curve
+and deadzone, and fill in the suggested parameters top to bottom.
 
-使用 Node.js 24 与 npm。网页没有运行时依赖。构建使用 esbuild，浏览器验收使用 Playwright Core 和已安装的 Chrome 或 Edge。
+An offline single-file version is attached to each
+[release](https://github.com/RainyEstate/apex-sensitivity-converter/releases)
+and also lives in `standalone/` — download the HTML file and open it in any
+modern browser.
 
-~~~sh
+## Run locally
+
+Requires Node.js 24 and npm. The web app itself has no runtime
+dependencies.
+
+```bash
 npm ci
-npm run dev
+npm run dev     # http://localhost:8123
 npm test
-npm run build
-npm run test:browser
-~~~
+npm run build   # dist/index.html + standalone preview
+```
 
-- 开发地址为 http://localhost:8123，仅监听本机回环地址。只提供页面、样式和模块。可直接运行 node scripts/dev.mjs。
-- npm test 不依赖打包器。npm run build 从同一份源码生成字节相同的 dist/index.html 和 standalone/Apex-Sensitivity-Converter-Preview.html。仅 dist 用于未来静态托管。
-- 浏览器验收默认使用 Chrome，在 PowerShell 中可用 `$env:BROWSER_CHANNEL='msedge'` 选择 Edge。截图写入 .work/screens。演示数据只由测试脚本输入。
-- 图片测试生成的 PNG 和预览截图位于 .work/examples。仅保留 GitHub Pages 手动工作流，当前未启用部署。
+## How it works
 
-## 文档
+Preset levels are parameter bundles (base yaw/pitch speed, extra speed,
+ramp-up), not simple multipliers — level 1→2 scales yaw by 60/35, not by 2.
+The converter preserves effective turn speed
+(`base speed × per-optic coefficient`) using community VPK-extracted
+preset parameters. Full math, evidence levels and known limitations:
+[docs/METHODOLOGY.md](docs/METHODOLOGY.md) ·
+[docs/SOURCES.md](docs/SOURCES.md) ·
+[docs/RESEARCH.md](docs/RESEARCH.md).
 
-[交接和验收](HANDOVER.md) · [研究记录](docs/RESEARCH.md) · [靶场验证](docs/RANGE-TEST.md) · [空白记录表](docs/range-template.csv) · [MIT](LICENSE)
+## References and thanks
+
+This project builds on community research, in particular:
+
+- _shiyu_ — [apex辅助瞄准的原理解析，43 41 42bug以及alc在辅瞄上有何不同](https://www.bilibili.com/video/BV1zaZFBCEcg/) (Bilibili)
+- エイムアシストCの人 (@amanacchan) — [数字感度のエイムアシストCの秘密がついに判明！！](https://www.youtube.com/watch?v=nANFfCC5cI0) (YouTube)
+- u/ChrisYooApproved — [Values for standard sensitivities from VPK files](https://www.reddit.com/r/CompetitiveApex/comments/wvr1w8/values_for_standard_sensitivities_from_vpk_files/) (Reddit)
+
+These are community findings, not data confirmed by EA or Respawn.
+Converted values match base turn speed as closely as the 0.1 slider step
+allows; extra speed, ramp-up behaviour and aim-assist feel may still
+differ in game. See the methodology doc for details.
+
+## License
+
+[MIT](LICENSE) © 2026 RainyEstate. The license covers this project's code
+only, not EA/Respawn trademarks or game assets.
+
+Unofficial fan tool. Not affiliated with Respawn Entertainment or
+Electronic Arts.
