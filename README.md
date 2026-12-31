@@ -1,94 +1,82 @@
 # Apex Sensitivity Converter
 
-Convert Apex Legends **controller per-optic ADS sensitivity coefficients**
-between preset levels — 4-1, 4-2, 4-3 and 4-4 — in one batch, with the
-horizontal/vertical trade-off shown instead of hidden.
+Convert Apex Legends controller sensitivity between preset levels (4-1 …
+4-4) and into ALC settings — batch per-optic coefficients, based on the
+actual preset parameters from game-file (VPK) data, not the level numbers.
+English / 中文. Unofficial fan tool, not affiliated with Respawn or EA.
 
-**Live demo:** https://rainyestate.github.io/apex-sensitivity-converter/
-
-## Why this exists
-
-Preset levels are not linear. ADS 1 is Yaw 35 / Pitch 35; ADS 2 is
-Yaw 60 / Pitch 50 (community VPK extraction). So converting a 4-1 setup to
-4-2 is **not** "divide every coefficient by two" — that makes horizontal
-tracking ~14% slower and vertical ~29% slower. The correct horizontal
-factor is 35/60 ≈ 0.583: a 1x coefficient of 2.9 becomes **1.7**, not 1.45.
-
-Existing tools either convert mouse sensitivity between games, translate
-presets into ALC sliders with approximate models, or convert a single
-coefficient at a time. This one batch-converts all eight per-optic values
-(1x–10x + Seer Passive) and reports effective yaw/pitch before and after,
-including rounding to the in-game 0.1 slider step.
+> Status: private development build, pending owner acceptance. Not yet
+> publicly released.
 
 ## Features
 
-- **Preset → Preset**: batch-convert coefficients between 4-1 … 4-4
-- **Preset → ALC**: full ALC parameter set reproducing your preset, with
-  per-parameter evidence tags (VPK-verified / approximate / experimental)
-  and an Aim Assist Off Training profile (Target Compensation instructions)
-- **Web + Windows EXE**: same codebase; GitHub Pages for the web version,
-  Tauri-packaged installer + portable EXE in Releases, fully offline
+- **Sensitivity Converter （档位转换）** — current/target preset, Horizontal /
+  Vertical / Balanced modes, 8 per-optic inputs (1x–10x, Seer Passive),
+  instant results at the in-game 0.1 step, swap, copy, clear all.
+- **ALC Converter (ALC 转换）** — independent page: preset, response curve,
+  deadzone and per-optic inputs → grouped suggested ALC settings in
+  in-game menu order, copy-ready.
+- Blank defaults, partial input supported, no account, no tracking,
+  fully offline-capable.
+- Web version (GitHub Pages, manual deploy) and Windows EXE (Tauri,
+  installer + portable) share one codebase and one calculation engine.
 
-- Source/target presets 4-1 … 4-4, one-click swap (carries converted values over)
-- Three modes: **Preserve horizontal**, **Preserve vertical**, **Balanced**
-  (splits the unavoidable error proportionally between axes)
-- All 8 optics at once, live recalculation, input validation
-- Exact value + slider-rounded value, effective yaw/pitch and % error per optic
-- Copy results as text; load a 4-1 example; reset to 1.0
-- English / 中文 UI, dark theme, mobile-friendly, no tracking, no backend
+## Tech stack
 
-## The math
+Vanilla HTML/CSS/JS (ES modules), zero runtime dependencies. Pure-math
+engines in `src/engine.js` and `src/alc.js`, UI in `src/app.js`.
+Tauri 2 shell in `src-tauri/` for the Windows EXE. Tests use Node's
+built-in test runner.
 
-Effective turn speed = preset base speed × per-optic coefficient, and one
-coefficient scales both axes. Since preset yaw/pitch ratios differ per level
-(35/35 vs 60/50 vs 110/75 …), both axes cannot be preserved at once:
+## Project structure
 
 ```
-factor = sourceYaw / targetYaw            (horizontal)
-       = sourcePitch / targetPitch        (vertical)
-       = sqrt(yawRatio × pitchRatio)      (balanced)
-newCoefficient = oldCoefficient × factor  (rounded to 0.1)
+index.html            entry page
+src/engine.js         preset→preset engine + parameter table
+src/alc.js            preset→ALC engine
+src/app.js            UI + i18n
+src/styles.css        styles
+tests/                automated tests
+scripts/build-dist.mjs  frontend build to dist/
+src-tauri/            Tauri Windows app
+standalone/           single-file HTML build
+docs/                 RESEARCH / METHODOLOGY / SOURCES
+HANDOVER.md           developer handover notes
+AGENTS.md             contributor/agent guide
 ```
-
-Data sources, verification status and known limitations (Extra turn speed,
-slider bounds, cutoff parameter, why ADS 5–8 are not offered yet) are
-documented in [docs/RESEARCH.md](docs/RESEARCH.md). Short version: preset
-parameters come from a 2022 community VPK extraction; no later change to
-preset yaw/pitch values has been documented.
 
 ## Run locally
 
-No build step, no dependencies. ES modules require HTTP, so serve the folder:
+```bash
+npm run dev        # http://localhost:8123
+```
+
+Or open `standalone/Apex-Sensitivity-Converter.html` directly in a browser.
+
+## Test
 
 ```bash
-npm run dev   # http://localhost:8123
+npm test           # node --test, 18 tests
 ```
 
-Windows EXE is built by GitHub Actions (`.github/workflows/release.yml`)
-on version tags: NSIS installer + portable EXE attached to the Release.
-Locally, with Rust and the Tauri CLI installed: `npm install && npm run tauri build`.
-
-## Tests
+## Build
 
 ```bash
-npm test   # node --test, covers identity, 4-1→4-2, 4-2→4-3, 4-3→4-1,
-           # batch conversion, invalid input, slider rounding, all modes
+npm run build      # dist/ for GitHub Pages / Tauri frontend
+npm install
+npm run tauri build   # Windows EXE (requires Rust toolchain)
 ```
 
-## Project layout
+GitHub Actions: `pages.yml` is manual-dispatch only; `release.yml` builds
+the Windows installer + portable EXE on manual dispatch or `v*` tags.
 
-```
-index.html          page structure
-src/engine.js       conversion math + preset data (pure, tested)
-src/app.js          UI logic + EN/ZH i18n
-src/styles.css      dark theme
-tests/              node:test suite for the engine
-docs/RESEARCH.md    data provenance and uncertainties
-```
+## Documentation
+
+- [HANDOVER.md](HANDOVER.md) — project state, decisions, open items
+- [docs/METHODOLOGY.md](docs/METHODOLOGY.md) — conversion math, evidence levels
+- [docs/SOURCES.md](docs/SOURCES.md) — sources graded fact / theory / model
+- [docs/RESEARCH.md](docs/RESEARCH.md) — original research notes
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
-
-Unofficial fan tool. Not affiliated with Respawn Entertainment or
-Electronic Arts. Apex Legends is a trademark of Electronic Arts.
+MIT

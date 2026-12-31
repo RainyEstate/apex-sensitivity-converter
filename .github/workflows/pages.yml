@@ -1,7 +1,6 @@
 name: Deploy to GitHub Pages
+# Manual only. Do not enable automatic publishing without the owner's explicit approval.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
